@@ -26,7 +26,21 @@ Deliver one live TypeScript workflow for synthetic domestic Indian suppliers. Bu
 2. A vendor account can access its own demo cases while a different vendor receives no access to those cases or their files.
 3. Core controls render with the specified typography, colours, and visible keyboard focus at desktop and mobile widths.
 
-**Plans:** TBD
+**Plans:** 0/5 plans executed
+**Wave 1**
+- [ ] 01-01-PLAN.md
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 01-02-PLAN.md
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 01-03-PLAN.md
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 01-04-PLAN.md
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 01-05-PLAN.md
 
 ### Phase 2: Intake and document processing
 
@@ -93,7 +107,7 @@ Deliver one live TypeScript workflow for synthetic domestic Indian suppliers. Bu
 
 | Phase | Plans Complete | Status | Completed |
 | --- | --- | --- | --- |
-| 1. Foundation and access | 0/TBD | Not started | - |
+| 1. Foundation and access | 0/5 | Planned     | - |
 | 2. Intake and document processing | 0/TBD | Not started | - |
 | 3. Validation and decisions | 0/TBD | Not started | - |
 | 4. Follow-up and dashboard | 0/TBD | Not started | - |
