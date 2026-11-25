@@ -48,11 +48,11 @@
 ### Deployment and evaluation
 
 - [ ] **RELEASE-01**: Deploy the GitHub-backed application to Cloud Run through Cloud Build and verify access to both demo views from a fresh session.
-- [ ] **EVAL-01**: Verify the happy path, four case-study edge cases, tool recovery, cross-case isolation, revision ordering, and exact evidence and decisions against the fixture manifest.
+- [ ] **EVAL-01**: Verify the happy path, four case-study edge cases, tool recovery, cross-case isolation, revision ordering, and exact evidence and decisions using self-created vendor submission forms or JSON fixtures with expected outcomes in a fixture manifest.
 - [ ] **EVAL-02**: Record end-to-end response and per-tool timings, warm and cold runs, retries, and observed results against the evaluation budgets.
 - [ ] **EVAL-03**: Demonstrate zero Gemini calls on deterministic paths and bounded Gemini calls and tokens on the designated recovery fixture.
 - [ ] **EVAL-04**: Verify controlled inbox delivery, recipient, case link, reason, next action, masking, failure handling, and deduplication.
-- [ ] **RELEASE-02**: Prepare the live demo URL and a recording of at most five minutes showing the happy path and at least one edge case.
+- [ ] **RELEASE-02**: Prepare the live demo URL and a recording of at most five minutes in which the evaluator can see the run status, decision, and reason for the happy path and at least one edge case.
 
 ## v2 Requirements
 

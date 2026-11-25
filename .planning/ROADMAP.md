@@ -82,9 +82,9 @@ Deliver one live TypeScript workflow for synthetic domestic Indian suppliers. Bu
 **Success Criteria** (what must be TRUE):
 
 1. An evaluator can open the live Cloud Run URL from a fresh browser and access both authorised demo views.
-2. The happy path and all case-study edge cases produce the documented outcomes, including OCR fallback and vendor resubmission.
+2. Self-created vendor forms or JSON fixtures produce the documented outcomes for the happy path and all case-study edge cases, including OCR fallback and vendor resubmission.
 3. The evaluation records latency, tool attempts, Gemini token budgets, and controlled inbox delivery against the proposed targets.
-4. The five-minute-or-shorter recording shows the live workflow and a meaningful edge case. The live URL and recording link are ready for submission.
+4. The five-minute-or-shorter recording makes the live run status, decision, and reason clear for the happy path and a meaningful edge case. The live URL and recording link are ready for submission.
 
 **Plans:** TBD
 

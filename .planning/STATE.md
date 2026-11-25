@@ -24,7 +24,7 @@ See: .planning/PROJECT.md (updated 2026-11-25)
 Phase: 1 of 5 (Foundation and access)  
 Plan: 0 of 0 in current phase  
 Status: Ready to plan  
-Last activity: 2026-11-25 — Initialized the GSD project from the existing documentation.
+Last activity: 2026-11-25 — Initialized the GSD project and captured the candidate FAQ’s test input and demo visibility guidance.
 
 Progress: 0%
 
@@ -50,5 +50,6 @@ See [Key Decisions](PROJECT.md#key-decisions). The approved workflow uses five s
 ## Session Continuity
 
 Last session: 2026-11-25  
-Stopped at: Project and roadmap initialized.  
+Stopped at: Project and roadmap initialized, with synthetic fixtures and visible demo outputs in the release criteria.
+
 Resume file: None.

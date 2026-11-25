@@ -44,6 +44,8 @@ This is a greenfield project. The five root Markdown documents are the agreed in
 
 The [candidate guide](../asa-case-study.pdf#page=4) defines PS-2 and asks for a runnable process and a recording of at most five minutes. The [requirements](REQUIREMENTS.md) and [roadmap](ROADMAP.md) translate the agreed inputs into GSD scope and phases.
 
+The FAQ permits self-created vendor submission forms or JSON as test inputs. It accepts a simple dashboard, structured log, or clean console output as long as the interviewer can see the workflow running and understand the results. The guide’s deliverables section asks for a live run view and dashboard. The planned web UI gives the demo that visibility and showcases the product design. [Case-study deliverables, p. 2](../asa-case-study.pdf#page=2) · [Case-study FAQ, p. 7](../asa-case-study.pdf#page=7)
+
 ## Constraints
 
 - **Architecture** — Use one Next.js TypeScript app on Cloud Run. GitHub and Cloud Build handle deployment. Firestore stores case history, private Cloud Storage holds documents, and Firebase Auth provides identity.
@@ -51,7 +53,7 @@ The [candidate guide](../asa-case-study.pdf#page=4) defines PS-2 and asks for a 
 - **Decisions** — TypeScript validates evidence, sets the final status, persists results, and controls notification side effects. Algorithmic cases use zero Gemini calls. The proposed recovery budget is two generation calls and 6,000 total tokens per run.
 - **Notifications** — Use an in-app request plus Resend email for applicable non-approved outcomes. Verify actual delivery in a controlled inbox and use authorised case links.
 - **UI** — Dark-first navy, white, and hot pink. Watermelon UI for functional primitives, Magic UI for live run events, and Canvas UI for the welcome illustration. Use IBM Plex Mono and Departure Mono, with HORIZON for the hero once the font and embedding rights are confirmed. Follow the specified Apple-inspired motion and reduced-motion alternatives.
-- **Demo** — Use fictional Indian records and clearly identify simulated registry and bank checks. Show one happy path and four defined edge cases in the verification suite. The submitted video shows a happy path and at least one meaningful edge case.
+- **Demo** — Create synthetic Indian vendor forms or JSON fixtures and matching sample evidence. Clearly identify simulated registry and bank checks. The verification suite covers one happy path and four edge cases. The submitted video shows the real run status and outputs for the happy path and at least one meaningful edge case.
 
 ## Key Decisions
 
