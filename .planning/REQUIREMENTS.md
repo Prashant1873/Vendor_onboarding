@@ -10,9 +10,9 @@
 ### Foundation
 
 - [ ] **BASE-01**: Serve the vendor and procurement views from one Next.js TypeScript application that can run locally and on Cloud Run.
-- [ ] **AUTH-01**: Allow pre-provisioned Firebase Auth vendor and procurement accounts to sign in and reach their authorised views.
-- [ ] **AUTH-02**: Enforce case ownership or workspace role on backend case, run, and file access.
-- [ ] **UI-01**: Apply the dark-first navy, white, and hot-pink theme, the specified type treatments, and shared Watermelon UI primitives across the application shell.
+- [x] **AUTH-01**: Open both workspaces with the same browser-local Firebase anonymous guest identity, as agreed in Phase 1 decision D-01.
+- [x] **AUTH-02**: Enforce case ownership or workspace role on backend case, run, and file access.
+- [x] **UI-01**: Apply the dark-first navy, white, and hot-pink theme, the specified type treatments, and shared Watermelon UI primitives across the application shell.
 
 ### Intake and evidence
 
@@ -72,10 +72,10 @@
 
 | Requirement | Phase | Status |
 | --- | --- | --- |
-| BASE-01 | Phase 1 | Pending |
-| AUTH-01 | Phase 1 | Pending |
-| AUTH-02 | Phase 1 | Pending |
-| UI-01 | Phase 1 | Pending |
+| BASE-01 | Phase 1 | Standalone verified, Docker smoke pending |
+| AUTH-01 | Phase 1 | Verified |
+| AUTH-02 | Phase 1 | Verified |
+| UI-01 | Phase 1 | Verified |
 | INTAKE-01 | Phase 2 | Pending |
 | INTAKE-02 | Phase 2 | Pending |
 | INTAKE-03 | Phase 2 | Pending |

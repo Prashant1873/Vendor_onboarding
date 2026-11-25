@@ -7,6 +7,7 @@ provides: [guest-bootstrap, transactional-drafts, standalone-runtime]
 affects: [01-03]
 requirements-completed: [AUTH-01]
 verification: container-smoke-pending
+status: blocked
 ---
 
 # 01-02 execution summary
