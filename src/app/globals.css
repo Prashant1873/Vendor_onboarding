@@ -258,7 +258,6 @@ dd {
 }
 .hero-note {
   font-size: 13px;
-  max-width: 52ch;
 }
 .document-stack {
   position: relative;
@@ -303,6 +302,7 @@ dd {
     padding: var(--pad);
   }
   .hero {
+    min-height: auto;
     grid-template-columns: 1fr;
     padding: 40px 0;
     gap: 32px;

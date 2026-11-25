@@ -24,6 +24,7 @@ export function WireframeObject(
     previous = 0,
     disposed = false;
   const cleanup = () => {
+    if (disposed) return;
     disposed = true;
     cancelAnimationFrame(frame);
     resize.disconnect();
