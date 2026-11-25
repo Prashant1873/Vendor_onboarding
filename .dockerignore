@@ -1,0 +1,12 @@
+.git
+.next
+node_modules
+.firebase
+.env*
+*.log
+graphify-out
+.planning
+test-results
+playwright-report
+*.pdf
+
