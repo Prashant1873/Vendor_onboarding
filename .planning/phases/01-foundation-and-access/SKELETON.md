@@ -1,6 +1,7 @@
 # Walking Skeleton — PS-2 Vendor Onboarding
 
-**Phase:** 1  
+**Phase:** 1
+
 **Generated:** 2026-11-25
 
 ## Capability Proven End-to-End
