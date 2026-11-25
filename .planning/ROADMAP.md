@@ -63,13 +63,14 @@ Deliver one live TypeScript workflow for synthetic domestic Indian suppliers. Bu
 **Goal:** Give vendors a self-service correction loop and give procurement a read-only view of decisions, evidence, and run history.
 **Mode:** mvp
 **Depends on:** Phase 3
-**Requirements:** VENDOR-01, VENDOR-02, NOTICE-01, NOTICE-02, VIEW-01, VIEW-02, UI-02
+**Requirements:** VENDOR-01, VENDOR-02, NOTICE-01, NOTICE-02, VIEW-01, VIEW-02, UI-02, DEMO-01
 **Success Criteria** (what must be TRUE):
 
 1. A non-approved case shows an actionable in-app request and sends an email with the matching reason and authenticated case link.
 2. A vendor replaces the incomplete cheque evidence with a bank letter, reruns the case, and can see the original Pending and revised Approved decisions.
-3. Procurement can filter cases and inspect actual run stages, timing, source evidence, and revisions without changing the software's decision.
+3. Procurement can filter cases and inspect the actual run stages, tool calls and durations in the in-app Run Log. Findings link to source evidence and the relevant revision.
 4. The workflow remains usable on a narrow screen, with keyboard navigation and with reduced motion enabled.
+5. An evaluator can load a synthetic case and matching documents from Demo Cases, inspect the inputs, and start a fresh run from the vendor portal.
 
 **Plans:** TBD
 
@@ -81,7 +82,7 @@ Deliver one live TypeScript workflow for synthetic domestic Indian suppliers. Bu
 **Requirements:** RELEASE-01, EVAL-01, EVAL-02, EVAL-03, EVAL-04, RELEASE-02
 **Success Criteria** (what must be TRUE):
 
-1. An evaluator can open the live Cloud Run URL from a fresh browser and access both authorised demo views.
+1. An evaluator can open the live Cloud Run URL from a fresh browser, launch a sample, and inspect the result from both authorised demo views using the frontend timeline, Run Log, and evidence.
 2. Self-created vendor forms or JSON fixtures produce the documented outcomes for the happy path and all case-study edge cases, including OCR fallback and vendor resubmission.
 3. The evaluation records latency, tool attempts, Gemini token budgets, and controlled inbox delivery against the proposed targets.
 4. The five-minute-or-shorter recording makes the live run status, decision, and reason clear for the happy path and a meaningful edge case. The live URL and recording link are ready for submission.

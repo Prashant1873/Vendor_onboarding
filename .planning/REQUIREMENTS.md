@@ -41,14 +41,15 @@
 - [ ] **VENDOR-02**: Let the vendor replace evidence or correct data and resubmit as a new revision while preserving prior results.
 - [ ] **NOTICE-01**: Publish an in-app notice and a Resend email for each applicable non-approved decision, using the saved reason and an authenticated case link.
 - [ ] **NOTICE-02**: Track provider acceptance and failures separately from inbox delivery, preserve the in-app notice on email failure, and deduplicate retries.
-- [ ] **VIEW-01**: Show persisted live run milestones, including applicable recovery calls, durations, and findings.
+- [ ] **VIEW-01**: Show a live timeline and in-app Run Log from the same persisted run events, with timestamps, tool calls and skips, durations, outcomes, and authorised links to findings and evidence.
 - [ ] **VIEW-02**: Provide a read-only procurement case list with search, status filters, evidence comparison, and complete revision history.
 - [ ] **UI-02**: Use the specified responsive evidence layout, UI components, and accessible motion, with a static welcome illustration fallback.
+- [ ] **DEMO-01**: Let the evaluator select and inspect a self-created vendor fixture and matching evidence in the vendor portal, then launch a fresh case through the regular workflow.
 
 ### Deployment and evaluation
 
 - [ ] **RELEASE-01**: Deploy the GitHub-backed application to Cloud Run through Cloud Build and verify access to both demo views from a fresh session.
-- [ ] **EVAL-01**: Verify the happy path, four case-study edge cases, tool recovery, cross-case isolation, revision ordering, and exact evidence and decisions using self-created vendor submission forms or JSON fixtures with expected outcomes in a fixture manifest.
+- [ ] **EVAL-01**: Verify the happy path, four case-study edge cases, tool recovery, cross-case isolation, revision ordering, and exact evidence and decisions against the synthetic fixture manifest. Verify that the evaluator can start a fixture and trace its decision through the frontend timeline, Run Log, and evidence.
 - [ ] **EVAL-02**: Record end-to-end response and per-tool timings, warm and cold runs, retries, and observed results against the evaluation budgets.
 - [ ] **EVAL-03**: Demonstrate zero Gemini calls on deterministic paths and bounded Gemini calls and tokens on the designated recovery fixture.
 - [ ] **EVAL-04**: Verify controlled inbox delivery, recipient, case link, reason, next action, masking, failure handling, and deduplication.
@@ -94,6 +95,7 @@
 | VIEW-01 | Phase 4 | Pending |
 | VIEW-02 | Phase 4 | Pending |
 | UI-02 | Phase 4 | Pending |
+| DEMO-01 | Phase 4 | Pending |
 | RELEASE-01 | Phase 5 | Pending |
 | EVAL-01 | Phase 5 | Pending |
 | EVAL-02 | Phase 5 | Pending |
@@ -101,7 +103,7 @@
 | EVAL-04 | Phase 5 | Pending |
 | RELEASE-02 | Phase 5 | Pending |
 
-**Coverage:** 29 v1 requirements, 29 mapped, 0 unmapped.
+**Coverage:** 30 v1 requirements, 30 mapped, 0 unmapped.
 
 ---
 

@@ -21,6 +21,7 @@ A vendor can submit evidence and get a correct, explainable onboarding decision 
 - [ ] Extract and trace document fields with browser OCR, bounded recovery, and source evidence.
 - [ ] Apply deterministic validation and synthetic reference checks to produce a recorded status and reasons.
 - [ ] Show real run progress, evidence, history, actionable notices, and vendor resubmission.
+- [ ] Let an interviewer launch a synthetic case from the vendor portal and inspect its live timeline, Run Log, and evidence in the frontend.
 - [ ] Deploy the demo and verify the scenarios, access, latency, tool and token budgets, and email delivery.
 
 ### Out of Scope
@@ -45,6 +46,14 @@ This is a greenfield project. The five root Markdown documents are the agreed in
 The [candidate guide](../asa-case-study.pdf#page=4) defines PS-2 and asks for a runnable process and a recording of at most five minutes. The [requirements](REQUIREMENTS.md) and [roadmap](ROADMAP.md) translate the agreed inputs into GSD scope and phases.
 
 The FAQ permits self-created vendor submission forms or JSON as test inputs. It accepts a simple dashboard, structured log, or clean console output as long as the interviewer can see the workflow running and understand the results. The guide’s deliverables section asks for a live run view and dashboard. The planned web UI gives the demo that visibility and showcases the product design. [Case-study deliverables, p. 2](../asa-case-study.pdf#page=2) · [Case-study FAQ, p. 7](../asa-case-study.pdf#page=7)
+
+## Interviewer experience
+
+- **Demo Cases.** Offer the happy path and four edge cases in the vendor portal. Loading a sample fills the form and attaches its matching synthetic PDFs or images. The interviewer can inspect the inputs and select **Run validation** to create a fresh case through the normal evidence and validation workflow. Keep expected outcomes in the evaluation fixtures. The workflow computes and saves the result.
+- **Run Detail.** Open on the live timeline. A **Run Log** tab shows timestamped events from the same persisted trace, including stage, tool, attempt, duration, reason for recovery where applicable, and outcome. Show when a deterministic parser resolves a field and Gemini is skipped. Use masked identifiers in the log and provide authorised links to the source page or excerpt. Distinguish email provider acceptance from observed inbox delivery when that evidence is available.
+- **Revision history.** In the missing-beneficiary case, show the original **Pending** result and correction request. Let the vendor replace the cheque with the sample bank letter and rerun the same case as a new revision. The new decision and its evidence sit alongside the original run. Procurement can inspect both in the read-only dashboard.
+
+Verify the demo from a fresh browser session. The interviewer can open a sample, run it, inspect tool calls, trace a decision to its evidence, and see the result of a correction inside the frontend. [UI surfaces](../UI_SPEC.md#main-screens) · [Evaluation plan](../evals.md#response-and-tool-timing)
 
 ## Constraints
 
