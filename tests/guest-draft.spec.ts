@@ -85,3 +85,45 @@ test("a transient API failure can be retried", async ({ page }) => {
     page.getByRole("button", { name: "Start application" }),
   ).toBeVisible();
 });
+
+test("retry restores a failed anonymous bootstrap and reuses it without Web Locks", async ({
+  page,
+}) => {
+  const before = (await services().auth.listUsers()).users.length;
+  await page.route("**/accounts:signUp?*", (route) => route.abort(), {
+    times: 1,
+  });
+  await page.goto("/vendor");
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(
+    page.getByRole("button", { name: "Start application" }),
+  ).toBeVisible();
+  expect((await services().auth.listUsers()).users.length).toBe(before + 1);
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, "locks", { value: undefined }),
+  );
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: "Start application" }),
+  ).toBeVisible();
+  expect((await services().auth.listUsers()).users.length).toBe(before + 1);
+});
+
+test("one forced token refresh recovers an unauthorized response", async ({
+  page,
+}) => {
+  let requests = 0;
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname === "/api/vendor/draft") requests++;
+  });
+  await page.route(
+    "**/api/vendor/draft",
+    (route) => route.fulfill({ status: 401, body: "{}" }),
+    { times: 1 },
+  );
+  await page.goto("/vendor");
+  await expect(
+    page.getByRole("button", { name: "Start application" }),
+  ).toBeVisible();
+  expect(requests).toBe(2);
+});
