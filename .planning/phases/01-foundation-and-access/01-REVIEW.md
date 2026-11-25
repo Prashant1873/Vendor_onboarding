@@ -13,4 +13,3 @@ Reviewed the guest bootstrap, token verification and refresh, Firestore transact
 - The production build and host standalone smoke passed. Linux container execution is still open in the verification report. Node engine warnings from the approved Firebase dependency tree remain documented in the README.
 
 [Verification results](01-VERIFICATION.md)
-

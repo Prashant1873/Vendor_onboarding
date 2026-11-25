@@ -8,7 +8,16 @@ human_verification:
   - test: Build and boot the Linux Docker image using the README smoke commands.
     expected: The image runs as node on port 8087 and returns 200 for /vendor and 401 for the unauthenticated draft API.
     why_human: The only configured Docker endpoint on this Windows host is offline.
+covered_digest: v4:sha256:4244f0eae5d3757e5c1237d74e5e800505aaf380a02666097ea27e98f498fd98
 covered_files:
+  - .dockerignore
+  - playwright.config.ts
+  - postcss.config.mjs
+  - eslint.config.mjs
+  - tsconfig.json
+  - public/document-stack.webp
+  - README.md
+  - THIRD_PARTY_NOTICES.md
   - .planning/phases/01-foundation-and-access/01-01-PLAN.md
   - .planning/phases/01-foundation-and-access/01-02-PLAN.md
   - .planning/phases/01-foundation-and-access/01-03-PLAN.md
@@ -87,4 +96,3 @@ All five plans have implementation commits. Four plans met every acceptance chec
 The tested palette gives a 6.15:1 ratio for dark text on the primary action and 5.50:1 for the pink focus ring against a panel. The original lockfile retains all 23 approved pins. npm emitted Node engine warnings for transitive Firebase packages on the project's Node 22 runtime.
 
 The [local setup and Docker commands](../../../README.md) reproduce these checks. Production Firebase provisioning, live private-bucket IAM and deployment are scheduled for Phase 5.
-
