@@ -1,14 +1,35 @@
-// Orthographic projection of three staggered sheets, shared by the static and live drawings.
+// The still is captured from this orthographic scene after the settling pass.
+export const drawingWidth = 600;
+export const drawingHeight = 480;
 type Point = [number, number];
-type Stroke = { points: Point[]; color: string; fill?: string; layer: number };
+type Stroke = { points: Point[]; color?: string; fill?: string; opacity?: number; layer: number };
 export function documentDrawing() {
   const strokes: Stroke[] = [];
+  const gridPoint = (u: number, v: number): Point => [
+    276 + u * 0.78 - v * 0.7,
+    179 + u * 0.37 + v * 0.49,
+  ];
+  for (let offset = 0; offset <= 360; offset += 24) {
+    const color = offset % 96 === 0 ? "#4a75b7" : "#294875";
+    strokes.push(
+      { points: [gridPoint(offset, 0), gridPoint(offset, 360)], color, layer: 0 },
+      { points: [gridPoint(0, offset), gridPoint(360, offset)], color, layer: 0 },
+    );
+  }
+  for (let band = 0; band < 11; band++) {
+    const radius = 1 - band * 0.056;
+    const points: Point[] = Array.from({ length: 40 }, (_, index) => {
+      const angle = index * Math.PI / 20;
+      return [300 + radius * 177 * Math.cos(angle), 333 + radius * 82 * Math.sin(angle)];
+    });
+    strokes.push({ points, fill: "#030916", opacity: 0.09, layer: 0.5 });
+  }
   for (let page = 0; page < 3; page++) {
-    const layer = page * 4;
+    const layer = 2 + page * 4;
     function point(u: number, v: number): Point {
       return [
-        298 + u * 0.78 - v * 0.7 + page * 3,
-        194 + u * 0.37 + v * 0.49 - page * 48,
+        304 + u * 0.78 - v * 0.7 + page * 3,
+        194 + u * 0.37 + v * 0.49 - page * 50,
       ];
     }
     function shape(coords: Point[], color: string, fill?: string) {
@@ -19,18 +40,20 @@ export function documentDrawing() {
         layer: layer + (fill ? 0 : 1),
       });
     }
-    const edge = ["#526985", "#7990ac", "#c7d4e4"][page];
-    shape(
-      [
-        [0, 0],
-        [218, 0],
-        [242, 24],
-        [242, 280],
-        [0, 280],
-        [0, 0],
-      ],
+    const edge = ["#4c6a9a", "#6e91ce", "#8eafff"][page];
+    const corners: Point[] = [[0, 0], [218, 0], [242, 24], [242, 280], [0, 280], [0, 0]];
+    strokes.push({
+      points: corners.map(([u, v]) => {
+        const [x, y] = point(u, v);
+        return [x + 1, y + 8];
+      }),
+      fill: "#101c33",
+      color: "#436296",
+      layer: layer - 0.4,
+    });
+    shape(corners,
       edge,
-      ["#11213a", "#162840", "#1c3049"][page],
+      ["#11203a", "#152a48", "#193251"][page],
     );
     shape(
       [
@@ -103,6 +126,7 @@ export function documentDrawing() {
           ],
           "#708aa8",
         );
+      shape([[4, 139], [238, 139]], "#ff4fa3");
       shape(
         [
           [146, 154],

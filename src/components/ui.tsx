@@ -1,19 +1,28 @@
 "use client";
 import Link from "next/link";
 import { Slot } from "@radix-ui/react-slot";
+import { cva } from "class-variance-authority";
 import { useState, type ComponentProps, type ReactNode } from "react";
+
+const actionVariants = cva("action", {
+  variants: { secondary: { true: "secondary" } },
+});
 
 export function Action({
   asChild,
   secondary,
   children,
+  className,
+  type = "button",
   ...props
 }: ComponentProps<"button"> & { asChild?: boolean; secondary?: boolean }) {
   const Component = asChild ? Slot : "button";
   return (
     <Component
       {...props}
-      className={"action" + (secondary ? " secondary" : "")}
+      type={asChild ? undefined : type}
+      data-slot="button"
+      className={actionVariants({ secondary, className })}
     >
       {children}
     </Component>
@@ -21,7 +30,7 @@ export function Action({
 }
 export function Alert({ children }: { children: ReactNode }) {
   return (
-    <div className="alert" role="alert">
+    <div data-slot="alert" className="alert" role="alert">
       {children}
     </div>
   );
@@ -53,10 +62,11 @@ export function WorkspaceShell({
           <Brand />
         </Link>
         <button
+          type="button"
           className="menu"
           aria-expanded={open}
           aria-controls="workspace-nav"
-          onClick={() => setOpen(!open)}
+          onClick={() => setOpen((expanded) => !expanded)}
         >
           Workspace navigation
         </button>

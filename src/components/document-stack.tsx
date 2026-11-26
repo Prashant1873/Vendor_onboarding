@@ -55,7 +55,7 @@ export function DocumentStack() {
         src="/document-stack.webp"
         alt=""
         fill
-        sizes="(min-width:1024px) 46vw, 100vw"
+        sizes="(min-width:1024px) 56vw, 100vw"
       />
     </div>
   );

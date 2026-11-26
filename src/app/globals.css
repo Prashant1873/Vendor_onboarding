@@ -9,19 +9,22 @@
 }
 :root {
   color-scheme: dark;
-  --canvas: #081224;
-  --surface: #101e33;
-  --surface-raised: #152641;
-  --field: #0c172a;
+  --canvas: #050b19;
+  --surface: #0a1529;
+  --surface-raised: #101f37;
+  --field: #071122;
   --text: #ffffff;
   --text-secondary: #cbd6e8;
   --text-muted: #a5b5cd;
-  --divider: #263853;
-  --control-border: #677e9f;
+  --divider: #223650;
+  --control-border: #627b9f;
   --accent: #ff4fa3;
   --accent-hover: #ff75b8;
   --accent-pressed: #f54398;
   --accent-tint: #351a35;
+  --hero-light: #284e9c;
+  --motion-control: 120ms ease-out;
+  --motion-feedback: 160ms ease-out;
   --pad: 32px;
 }
 * {
@@ -35,6 +38,7 @@ body {
     400 14px/22px "IBM Plex Mono",
     monospace;
   overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
 }
 a {
   color: inherit;
@@ -61,18 +65,18 @@ button {
   background: var(--accent);
   color: var(--canvas);
   font:
-    600 13px/20px "IBM Plex Mono",
+    500 13px/20px "IBM Plex Mono",
     monospace;
   transition:
-    background 120ms,
-    transform 120ms;
+    background var(--motion-control),
+    transform var(--motion-control);
 }
 .action:hover {
   background: var(--accent-hover);
 }
 .action:active {
   background: var(--accent-pressed);
-  transform: translateY(1px);
+  transform: scale(0.98);
 }
 .action.secondary,
 .menu {
@@ -128,9 +132,9 @@ h1 {
 }
 h2 {
   margin: 0;
-  font-size: 21px;
-  line-height: 1.35;
-  font-weight: 500;
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
   letter-spacing: -0.04em;
 }
 p,
@@ -162,10 +166,12 @@ dd {
   grid-template-columns: 224px minmax(0, 1fr);
   grid-template-rows: 56px 1fr;
   min-height: 100svh;
+  background: radial-gradient(ellipse at 76% 0%, #101e3a 0%, transparent 56%);
 }
 .rail {
   border-right: 1px solid var(--divider);
-  padding: 28px 10px;
+  background: var(--surface);
+  padding: 24px 12px;
   display: flex;
   align-items: stretch;
   flex-direction: column;
@@ -173,7 +179,10 @@ dd {
 }
 .rail a {
   min-height: 44px;
-  padding: 12px 8px;
+  display: flex;
+  align-items: center;
+  padding: 8px 12px;
+  border-inline-start: 2px solid transparent;
   color: var(--text-secondary);
   border-radius: 6px;
   font-size: 13px;
@@ -181,11 +190,15 @@ dd {
 .rail a[aria-current] {
   background: var(--accent-tint);
   color: var(--accent-hover);
+  border-inline-start-color: var(--accent);
+}
+.rail a:hover {
+  color: var(--text);
 }
 .work-main {
   width: 100%;
   max-width: 1440px;
-  padding: var(--pad) 24px;
+  padding: var(--pad);
   margin: 0 auto;
 }
 .panel {
@@ -197,9 +210,9 @@ dd {
   min-height: 200px;
   display: flex;
   align-items: flex-start;
-  justify-content: center;
   flex-direction: column;
   gap: 18px;
+  box-shadow: 0 16px 40px rgb(0 0 0 / 16%);
 }
 .status {
   color: var(--accent-hover);
@@ -210,7 +223,9 @@ dd {
 }
 .alert {
   padding: 12px 16px;
-  border: 1px solid var(--control-border);
+  color: #ffbdc2;
+  background: #372432;
+  border: 1px solid #8b5a6e;
   border-radius: 6px;
 }
 .menu {
@@ -224,31 +239,36 @@ dd {
   clip-path: inset(50%);
 }
 .welcome {
-  max-width: 1600px;
+  max-width: 1504px;
   margin: auto;
   min-height: 100svh;
   padding: 0 var(--pad);
 }
 .welcome-header {
-  height: 72px;
+  height: 56px;
   border-bottom: 1px solid var(--divider);
   display: flex;
   align-items: center;
 }
 .hero {
-  min-height: calc(90svh - 72px);
+  min-height: calc(92svh - 56px);
   display: grid;
   align-items: center;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 4%;
-  padding: 48px 2%;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 48px;
+  padding-block: 48px;
 }
 .hero h1 {
   font:
-    750 clamp(48px, 6vw, 80px)/1 system-ui,
+    800 clamp(56px, 6.5vw, 96px)/0.98 system-ui,
     sans-serif;
   letter-spacing: -0.065em;
   max-width: 9ch;
+  text-wrap: balance;
+}
+.hero-description {
+  max-width: 44ch;
+  margin-top: 24px;
 }
 .hero-actions {
   display: flex;
@@ -258,16 +278,15 @@ dd {
 }
 .hero-note {
   font-size: 13px;
+  color: var(--text-muted);
 }
 .document-stack {
   position: relative;
   isolation: isolate;
   width: 100%;
-  aspect-ratio: 1.18;
+  aspect-ratio: 5 / 4;
   overflow: hidden;
-  border: 1px solid var(--divider);
-  border-radius: 10px;
-  background: radial-gradient(ellipse at 55% 45%, #182b45, #0c172a 77%);
+  background: radial-gradient(ellipse at 50% 52%, color-mix(in srgb, var(--hero-light) 40%, transparent), transparent 72%);
 }
 .document-stack img,
 .document-stack canvas {
@@ -387,9 +406,12 @@ dd {
   }
   .hero h1 {
     max-width: none;
+    font-size: clamp(36px, 7.5vw, 56px);
+    line-height: 1.05;
   }
   .document-stack {
     max-width: 680px;
+    aspect-ratio: 4 / 3;
   }
 }
 @media (max-width: 599px) {
@@ -404,14 +426,14 @@ dd {
     font-size: 24px;
     line-height: 32px;
   }
+  h2 {
+    font-size: 18px;
+    line-height: 26px;
+  }
   .action,
   .menu {
     font-size: 14px;
     line-height: 22px;
-  }
-  .hero h1 {
-    font-size: clamp(32px, 8vw, 48px);
-    line-height: 1.05;
   }
   .hero-actions {
     align-items: stretch;

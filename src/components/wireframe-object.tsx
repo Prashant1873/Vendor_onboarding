@@ -1,6 +1,20 @@
 "use client";
 import * as THREE from "three";
-import { documentDrawing } from "./stack-geometry";
+import { documentDrawing, drawingHeight, drawingWidth } from "./stack-geometry";
+
+function strokeGeometry(points: THREE.Vector2[], width: number) {
+  const vertices: number[] = [];
+  for (let index = 1; index < points.length; index++) {
+    const a = points[index - 1], b = points[index];
+    const offset = new THREE.Vector2(a.y - b.y, b.x - a.x).setLength(width / 2);
+    const left = a.clone().add(offset), right = a.clone().sub(offset);
+    const endLeft = b.clone().add(offset), endRight = b.clone().sub(offset);
+    for (const point of [left, right, endLeft, endLeft, right, endRight])
+      vertices.push(point.x, point.y, 0);
+  }
+  return new THREE.BufferGeometry().setAttribute("position",
+    new THREE.Float32BufferAttribute(vertices, 3));
+}
 
 // Canvas UI Wireframe Object adaptation: orthographic edges and a single settling pass.
 export function WireframeObject(
@@ -15,7 +29,7 @@ export function WireframeObject(
     antialias: true,
   });
   const scene = new THREE.Scene();
-  const camera = new THREE.OrthographicCamera(0, 600, 0, 508, 0.1, 100);
+  const camera = new THREE.OrthographicCamera(0, drawingWidth, 0, drawingHeight, 0.1, 100);
   camera.position.z = 40;
   const resources: { dispose(): void }[] = [];
   let frame = 0,
@@ -79,18 +93,23 @@ export function WireframeObject(
         const material = new THREE.MeshBasicMaterial({
           color: stroke.fill,
           side: THREE.DoubleSide,
+          opacity: stroke.opacity ?? 1,
+          transparent: stroke.opacity !== undefined,
+          depthWrite: stroke.opacity === undefined,
         });
         resources.push(geometry, material);
         const mesh = new THREE.Mesh(geometry, material);
         mesh.position.z = stroke.layer;
         scene.add(mesh);
       }
-      const geometry = new THREE.BufferGeometry().setFromPoints(points);
-      const material = new THREE.LineBasicMaterial({ color: stroke.color });
-      resources.push(geometry, material);
-      const line = new THREE.Line(geometry, material);
-      line.position.z = stroke.layer + 0.2;
-      scene.add(line);
+      if (stroke.color) {
+        const geometry = strokeGeometry(points, stroke.layer === 0 ? 0.7 : 1.45);
+        const material = new THREE.MeshBasicMaterial({ color: stroke.color, side: THREE.DoubleSide });
+        resources.push(geometry, material);
+        const line = new THREE.Mesh(geometry, material);
+        line.position.z = stroke.layer + 0.2;
+        scene.add(line);
+      }
     }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     host.append(canvas);

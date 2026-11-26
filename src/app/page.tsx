@@ -8,8 +8,11 @@ export default function HomePage() {
         <Brand />
       </header>
       <main className="hero">
-        <div>
+        <div className="hero-copy">
           <h1>Vendor onboarding</h1>
+          <p className="hero-description">
+            Submit vendor documents and see the evidence behind each decision.
+          </p>
           <div className="hero-actions">
             <Action asChild>
               <Link href="/vendor">Open Vendor Portal</Link>

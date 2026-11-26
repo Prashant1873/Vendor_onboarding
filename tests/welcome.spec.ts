@@ -12,6 +12,7 @@ for (const width of [390, 768, 1440])
         "No sign-in needed. Both workspaces share this browser’s demo.",
       );
     await expect(note).toBeVisible();
+    await expect(page.getByText("Submit vendor documents and see the evidence behind each decision.")).toBeVisible();
     const bounds = (await art.boundingBox())!,
       copy = (await note.boundingBox())!;
     if (width < 1024) {
@@ -75,20 +76,27 @@ test("live illustration respects motion changes, resize and graphics loss", asyn
     page.getByRole("link", { name: "Open Vendor Portal" }),
   ).toBeVisible();
 });
-test("blocked WebGL leaves both actions and the static illustration available", async ({
+test("blocked WebGL and fonts leave both guest workspaces usable by keyboard", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.addInitScript(() => {
     HTMLCanvasElement.prototype.getContext = () => null;
   });
+  await page.route("**/*.{woff,woff2}", (route) => route.abort());
   await page.goto("/");
   await expect(page.locator(".document-stack img")).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Open Procurement Workspace" }),
   ).toHaveAttribute("href", "/procurement");
-  await page.getByRole("link", { name: "Open Vendor Portal" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Vendor Portal" }),
-  ).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Open Vendor Portal" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Start application" })).toBeVisible();
+  await page.goto("/");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Open Procurement Workspace" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("link", { name: "Open Vendor Portal" })).toBeVisible();
 });
