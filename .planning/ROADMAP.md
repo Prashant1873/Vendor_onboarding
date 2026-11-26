@@ -2,14 +2,16 @@
 
 ## Overview
 
-Deliver one live TypeScript workflow for synthetic domestic Indian suppliers. Build the authorised workspace, add evidence processing, establish deterministic decisions, connect the vendor correction loop and procurement dashboard, then deploy and evaluate the demo.
+Deliver one live TypeScript workflow for synthetic domestic Indian suppliers. Build the authorised workspace, add evidence processing, establish deterministic decisions, and connect the correction loop and procurement dashboard. Complete the product UI, profile and optimise the full workflow, then deploy and evaluate the demo.
 
 ## Phases
 
-- [ ] **Phase 1: Foundation and access** - Provide the TypeScript app shell and a role-scoped demo workspace for vendors and procurement.
-- [ ] **Phase 2: Intake and document processing** - Let a vendor submit versioned Indian supplier evidence and inspect the values extracted from each document.
-- [ ] **Phase 3: Validation and decisions** - Turn the evidence and synthetic verification results into a deterministic status with traceable reasons.
+- [x] **Phase 1: Foundation and access** - Provide the TypeScript app shell and a role-scoped demo workspace for vendors and procurement. (completed 2026-11-26)
+- [x] **Phase 2: Intake and document processing** - Let a vendor submit versioned Indian supplier evidence and inspect the values extracted from each document. (completed 2026-11-26)
+- [x] **Phase 3: Validation and decisions** - Turn the evidence and synthetic verification results into a deterministic status with traceable reasons. (completed 2026-11-26)
 - [ ] **Phase 4: Follow-up and dashboard** - Give vendors a self-service correction loop and give procurement a read-only view of decisions, evidence, and run history.
+- [x] **Phase 04.1: Product UI and accessibility** - Build an immersive welcome and a guided, text-light vendor journey, then give procurement a focused path from case list to decision and evidence. (completed 2026-11-26)
+- [ ] **Phase 04.2: System design and performance** - Profile the complete workflow and reduce measured latency with scoped caching, bounded concurrency, and targeted I/O improvements.
 - [ ] **Phase 5: Deployment and evaluation** - Publish an evaluator-ready demo and verify the workflow against the documented release checks.
 
 ## Phase Details
@@ -26,12 +28,12 @@ Deliver one live TypeScript workflow for synthetic domestic Indian suppliers. Bu
 2. A browser guest can reopen its own cases. A different guest cannot read those cases, runs or files.
 3. Core controls render with the specified typography, colours, and visible keyboard focus at desktop and mobile widths.
 
-**Plans:** 5 implemented, 4 fully verified. Plan 01-02 awaits the Docker image smoke check.
+**Plans:** 5/5 verified, including the Linux image smoke check on Cloud Build.
 **Wave 1**
 - [x] 01-01-PLAN.md
 
 **Wave 2**
-- [ ] 01-02-PLAN.md (image verification pending)
+- [x] 01-02-PLAN.md
 
 **Wave 3**
 - [x] 01-03-PLAN.md
@@ -48,14 +50,34 @@ Deliver one live TypeScript workflow for synthetic domestic Indian suppliers. Bu
 **Mode:** mvp
 **Depends on:** Phase 1
 **Requirements:** INTAKE-01, INTAKE-02, INTAKE-03, DOC-01, DOC-02, DOC-03, DOC-04
+**Canonical refs:** [Phase 2 context](phases/02-intake-and-document-processing/02-CONTEXT.md), [Phase 2 UI contract](phases/02-intake-and-document-processing/02-UI-SPEC.md), [implementation research](phases/02-intake-and-document-processing/02-RESEARCH.md)
 **Success Criteria** (what must be TRUE):
 
-1. A company or sole proprietor can submit the relevant business, tax, and bank information with the requested PDF or image evidence.
+1. A company or sole proprietor can upload PDF or image evidence together, review the fields populated from the documents, address specific gaps, and select **Submit for review**.
 2. A text-native PDF uses PDF.js text extraction and an ordinary scanned page uses browser OCR, with visible progress and source references.
 3. An eligible unreadable scan exercises Document AI and a readable unfamiliar layout exercises a bounded Gemini recovery call.
 4. An unsupported extraction remains unresolved, and the run records which tool was used and why.
 
-**Plans:** TBD
+**Plans:** 7/7 verified.
+
+**Wave 1**
+- [x] 02-01-PLAN.md
+
+**Wave 2**
+- [x] 02-02-PLAN.md
+
+**Wave 3**
+- [x] 02-03-PLAN.md
+- [x] 02-04-PLAN.md
+
+**Wave 4**
+- [x] 02-05-PLAN.md
+
+**Wave 5**
+- [x] 02-06-PLAN.md
+
+**Wave 6**
+- [x] 02-07-PLAN.md
 
 ### Phase 3: Validation and decisions
 
@@ -70,29 +92,89 @@ Deliver one live TypeScript workflow for synthetic domestic Indian suppliers. Bu
 3. Replaying equivalent inputs and rules yields the same status and reasons without invoking Gemini for algorithmic checks.
 4. An older revision finishing late remains in history without replacing the newest valid decision or issuing a stale notification.
 
-**Plans:** TBD
+**Plans:** 3/3 plans complete
+**Wave 1**
+- [x] 03-01-PLAN.md — Save and display the complete company decision through the existing submission flow.
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [x] 03-02-PLAN.md — Apply entity, date, GST, and bank rules and verify the synthetic edge cases.
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [x] 03-03-PLAN.md — Verify revision ordering and the atomic handoff to follow-up.
 
 ### Phase 4: Follow-up and dashboard
 
 **Goal:** Give vendors a self-service correction loop and give procurement a read-only view of decisions, evidence, and run history.
 **Mode:** mvp
 **Depends on:** Phase 3
-**Requirements:** VENDOR-01, VENDOR-02, NOTICE-01, NOTICE-02, VIEW-01, VIEW-02, UI-02, DEMO-01
+**Requirements:** VENDOR-01, VENDOR-02, NOTICE-01, NOTICE-02, VIEW-01, VIEW-02, DEMO-01
+**Canonical refs:** [Phase 4 context](phases/04-follow-up-and-dashboard/04-CONTEXT.md), [UI design contract](phases/04-follow-up-and-dashboard/04-UI-SPEC.md), [validation strategy](phases/04-follow-up-and-dashboard/04-VALIDATION.md)
 **Success Criteria** (what must be TRUE):
 
 1. A non-approved case shows an actionable in-app request and sends an email with the matching reason and authenticated case link.
 2. A vendor replaces the incomplete cheque evidence with a bank letter, reruns the case, and can see the original Pending and revised Approved decisions.
 3. Procurement can filter cases and inspect the actual run stages, tool calls and durations in the in-app Run Log. Findings link to source evidence and the relevant revision.
-4. The workflow remains usable on a narrow screen, with keyboard navigation and with reduced motion enabled.
-5. An evaluator can load a synthetic case and matching documents from Demo Cases, inspect the inputs, and start a fresh run from the vendor portal.
+4. An evaluator can select fictional files from **Vendor’s Desktop** through **Upload Document**, then use the ordinary vendor workflow to review the populated fields and submit a fresh application.
 
-**Plans:** TBD
+**Plans:** 4 plans
+**Wave 1**
+- [x] 04-01-PLAN.md — Vendor’s Desktop, in-app decision and same-case correction
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [x] 04-02-PLAN.md — Persisted run timeline, Run Log and revision-bound evidence
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [x] 04-03-PLAN.md — Read-only procurement dashboard and revision history
+- [ ] 04-04-PLAN.md — Resend dispatch and retries verified with an injected provider. [Controlled inbox check pending](phases/04-follow-up-and-dashboard/04-UAT.md)
+
+### Phase 04.1: Product UI and accessibility (INSERTED)
+
+**Goal:** Build an immersive midnight-blue product experience that guides vendors through one step at a time and helps procurement find the decision and supporting evidence without scanning dense screens.
+**Mode:** mvp
+**Depends on:** Phase 4
+**Requirements:** UI-02, UI-03
+**Canonical refs:** [Phase context](phases/04.1-product-ui-and-accessibility/04.1-CONTEXT.md), [UI design contract](phases/04.1-product-ui-and-accessibility/04.1-UI-SPEC.md), [validation strategy](phases/04.1-product-ui-and-accessibility/04.1-VALIDATION.md), [root UI specification](../UI_SPEC.md), [Phase 1 guest and intake decisions](phases/01-foundation-and-access/01-CONTEXT.md), [evaluation plan](../evals.md)
+**Success Criteria** (what must be TRUE):
+
+1. The welcome screen pairs the `#050B19` canvas and a short headline with an original Canvas UI document scene, controlled depth and light, and two direct workspace actions. Both actions stay usable with the matching static artwork or display-font fallback.
+2. A vendor sees one active step at a time: **Upload documents → Review details → Decision**. The upload step leads with **Upload Document** and **Vendor’s Desktop**. Review opens with exceptions and a compact summary. The vendor explicitly selects **Submit for review** once and is taken to real processing and then the saved outcome. Back, reload, and recoverable errors preserve available draft state.
+3. A non-approved decision leads with its reason and one next action. The missing-holder correction opens the affected cheque directly, then reveals review and **Resubmit**. The previous decision keeps its revision label while the new revision runs. Procurement moves from a compact filterable list to a decision summary, then opens findings, evidence, Run Log, or history on demand.
+4. The screens render the chosen Watermelon UI modules, the Canvas UI scene, and a Magic UI Animated List driven by persisted events. The full Run Log uses those same events. Source actions open the exact evidence page and revision. At 1100 px and wider, opened evidence and findings can appear side by side. Narrow layouts use accessible tabs.
+5. Validate the end-to-end sequence and copy hierarchy at 390 px, 768 px, and 1440 px and at 200% zoom. Check keyboard and focus, reduced motion and static fallback, re-entry, and next actions in loading, empty, and error states. Compare desktop and mobile screenshots with the design contract.
+
+**Plans:** 4/4 plans complete. Use the implemented Phase 4 workflows and fixtures for the redesign. The live inbox check remains in Phase 4 UAT.
+**Wave 1**
+- [x] 04.1-01-PLAN.md — Visual system, immersive welcome and shared workspace entry
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [x] 04.1-02-PLAN.md — Guided vendor upload, review and targeted correction
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [x] 04.1-03-PLAN.md — Decision-first run and procurement views with on-demand detail
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [x] 04.1-04-PLAN.md — Integrated workflow, accessibility and visual verification
+
+### Phase 04.2: System design and performance (INSERTED)
+
+**Goal:** Reduce measured latency across intake, recovery, decisions, and procurement using scoped caching, bounded concurrency, and targeted changes to the existing system.
+**Mode:** mvp
+**Depends on:** Phase 04.1
+**Requirements:** PERF-01, PERF-02, PERF-03
+**Canonical refs:** [Phase 04.2 context](phases/04.2-system-design-and-performance/04.2-CONTEXT.md), [response and tool timing](../evals.md#response-and-tool-timing)
+**Success Criteria** (what must be TRUE):
+
+1. Before-and-after traces show p50, p95, and sample counts for first usable decisions on native PDF, browser OCR, and recovery, plus submission acknowledgement and procurement freshness. Report cold starts separately and compare with the existing timing targets.
+2. The implementation reuses eligible work with verified scope and invalidation, and overlaps independent stages within explicit concurrency limits. Measurements show a material improvement on a bottleneck identified in the baseline, with any trade-offs recorded.
+3. Repeat submissions, document replacement, concurrent runs, and out-of-order completion preserve case isolation, exact evidence provenance, deterministic outcomes, recovery budgets, and notification deduplication.
+
+**Plans:** TBD after Phase 04.1. Capture the baseline and system design first, implement the changes supported by the traces, and hand the benchmark and regression evidence to Phase 5 for release evaluation.
 
 ### Phase 5: Deployment and evaluation
 
 **Goal:** Publish an evaluator-ready demo and verify the workflow against the documented release checks.
 **Mode:** mvp
-**Depends on:** Phase 4
+**Depends on:** Phase 04.2
 **Requirements:** RELEASE-01, EVAL-01, EVAL-02, EVAL-03, EVAL-04, RELEASE-02
 **Success Criteria** (what must be TRUE):
 
@@ -107,10 +189,12 @@ Deliver one live TypeScript workflow for synthetic domestic Indian suppliers. Bu
 
 | Phase | Plans Complete | Status | Completed |
 | --- | --- | --- | --- |
-| 1. Foundation and access | 4/5 verified | Docker smoke pending | - |
-| 2. Intake and document processing | 0/TBD | Not started | - |
-| 3. Validation and decisions | 0/TBD | Not started | - |
-| 4. Follow-up and dashboard | 0/TBD | Not started | - |
+| 1. Foundation and access | 5/5 | Complete    | 2026-11-26 |
+| 2. Intake and document processing | 7/7 | Complete    | 2026-11-26 |
+| 3. Validation and decisions | 3/3 | Complete    | 2026-11-26 |
+| 4. Follow-up and dashboard | 3/4 verified | Controlled inbox verification pending | - |
+| 04.1. Product UI and accessibility | 4/4 | Complete    | 2026-11-26 |
+| 04.2. System design and performance | 0/TBD | Not started | - |
 | 5. Deployment and evaluation | 0/TBD | Not started | - |
 
 [Requirement traceability](REQUIREMENTS.md#traceability) · [Evaluation plan](../evals.md)

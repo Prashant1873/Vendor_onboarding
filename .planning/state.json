@@ -1,0 +1,48 @@
+{
+  "contract": "1.0.0",
+  "flavor": "core",
+  "milestone": null,
+  "phases": [
+    {
+      "number": "1",
+      "name": "Foundation and access",
+      "status": "complete"
+    },
+    {
+      "number": "2",
+      "name": "Intake and document processing",
+      "status": "complete"
+    },
+    {
+      "number": "3",
+      "name": "Validation and decisions",
+      "status": "complete"
+    },
+    {
+      "number": "4",
+      "name": "Follow-up and dashboard",
+      "status": "pending"
+    },
+    {
+      "number": "04.1",
+      "name": "Product UI and accessibility",
+      "status": "complete"
+    },
+    {
+      "number": "04.2",
+      "name": "System design and performance",
+      "status": "pending"
+    },
+    {
+      "number": "5",
+      "name": "Deployment and evaluation",
+      "status": "pending"
+    }
+  ],
+  "next": {
+    "command": "$gsd-progress --next",
+    "label": "Advance to the next step (verify)",
+    "reason": "Phase 4 of 7 · 57% · ready to verify"
+  },
+  "updated_at": "2026-11-26T15:44:41.901Z"
+}

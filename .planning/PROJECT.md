@@ -12,14 +12,14 @@ A vendor can submit evidence and get a correct, explainable onboarding decision 
 
 ### Validated
 
-(None yet — ship to validate.)
+- [x] Open both authorised demo workspaces through a shared browser guest identity. Verify that other guests cannot access the session’s cases, runs, or files.
+- [x] Run the shared application locally and verify startup and private-route behaviour in its Linux container image. [Phase 1 verification](phases/01-foundation-and-access/01-VERIFICATION.md)
+- [x] Accept synthetic company and proprietor applications with private PDF and image evidence, reviewed values, and immutable revision and run IDs.
+- [x] Trace native PDF and browser OCR evidence and verify live Document AI and bounded Gemini recovery against synthetic sources. [Phase 2 verification](phases/02-intake-and-document-processing/02-VERIFICATION.md)
+- [x] Save deterministic, source-backed decisions from synthetic reference checks. Preserve historical decisions and queue follow-up only for a current eligible run. [Phase 3 verification](phases/03-validation-and-decisions/03-VERIFICATION.md)
 
 ### Active
 
-- [ ] Let demo vendor and procurement users access their authorised workspaces.
-- [ ] Accept structured vendor information and the applicable PAN, entity, GST, and bank evidence.
-- [ ] Extract and trace document fields with browser OCR, bounded recovery, and source evidence.
-- [ ] Apply deterministic validation and synthetic reference checks to produce a recorded status and reasons.
 - [ ] Show real run progress, evidence, history, actionable notices, and vendor resubmission.
 - [ ] Let an interviewer launch a synthetic case from the vendor portal and inspect its live timeline, Run Log, and evidence in the frontend.
 - [ ] Deploy the demo and verify the scenarios, access, latency, tool and token budgets, and email delivery.
@@ -49,8 +49,8 @@ The FAQ permits self-created vendor submission forms or JSON as test inputs. It 
 
 ## Interviewer experience
 
-- **Demo Cases.** Offer the happy path and four edge cases in the vendor portal. Loading a sample fills the form and attaches its matching synthetic PDFs or images. The interviewer can inspect the inputs and select **Run validation** to create a fresh case through the normal evidence and validation workflow. Keep expected outcomes in the evaluation fixtures. The workflow computes and saves the result.
-- **Run Detail.** Open on the live timeline. A **Run Log** tab shows timestamped events from the same persisted trace, including stage, tool, attempt, duration, reason for recovery where applicable, and outcome. Show when a deterministic parser resolves a field and Gemini is skipped. Use masked identifiers in the log and provide authorised links to the source page or excerpt. Distinguish email provider acceptance from observed inbox delivery when that evidence is available.
+- **Vendor’s Desktop.** Guide the vendor through choosing synthetic evidence, reviewing the details that need attention, and selecting **Submit for review**. Each step has one main action. The happy path and edge cases use the same workflow and the decision comes from the submitted revision.
+- **Run Detail.** Show the active milestone during processing and the saved outcome, reason and next action when available. **Run Log** opens the complete persisted trace on demand, including tool, attempt, duration, recovery reason, outcome, and skipped calls. Mask identifiers in the log and link to the authorised source page or excerpt. Distinguish email provider acceptance from observed inbox delivery when available.
 - **Revision history.** In the missing-beneficiary case, show the original **Pending** result and correction request. Let the vendor replace the cheque with the sample bank letter and rerun the same case as a new revision. The new decision and its evidence sit alongside the original run. Procurement can inspect both in the read-only dashboard.
 
 Verify the demo from a fresh browser session. The interviewer can open a sample, run it, inspect tool calls, trace a decision to its evidence, and see the result of a correction inside the frontend. [UI surfaces](../UI_SPEC.md#main-screens) · [Evaluation plan](../evals.md#response-and-tool-timing)
@@ -72,7 +72,8 @@ Verify the demo from a fresh browser session. The interviewer can open a sample,
 | Browser-first OCR with Document AI fallback | Routine text stays on the simpler path and hard scans receive a targeted retry. | Selected |
 | Bounded Gemini recovery, deterministic outcomes | AI can help interpret unusual evidence while the case decisions remain reproducible. | Selected |
 | In-app and email follow-up | Vendors need a clear correction path in the portal and a way back to the case. | Selected |
-| Five sequential MVP phases | Each phase adds observable capabilities and leaves deployment and release evidence as a dedicated phase. | Selected |
+| Sequential MVP phases with a dedicated UI pass | Each build phase delivers usable functionality. Product UI and accessibility are verified across the complete workflow before deployment and release evaluation. | Selected |
+| Guided interaction in Phase 04.1 | Reveal each vendor step in order and keep procurement detail on demand so the next action and saved outcome stay easy to find. | Selected |
 
 ## Evolution
 
@@ -80,4 +81,4 @@ At each phase transition, update the active and validated requirements, source d
 
 ---
 
-*Last updated 2026-11-25 after initialization.*
+*Last updated 2026-11-26 after Phase 3 verification.*
