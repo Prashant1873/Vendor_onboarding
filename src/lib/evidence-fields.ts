@@ -4,6 +4,7 @@ import {
   sameFieldValue,
   type Candidate,
   type DocumentKind,
+  type EvidenceDate,
   type IntakeField,
   type IntakeFile,
   type IntakeReview,
@@ -11,7 +12,7 @@ import {
 } from "./intake-model";
 
 const documentLabels = {
-  pan: /\b(?:permanent account number|pan card|pan allotment)\b/i,
+  pan: /(?:^\s*permanent account number\s*$|\bpan (?:card|allotment)\b)/im,
   company: /\b(?:certificate of incorporation|corporate identity number)\b/i,
   gst: /\b(?:gst reg[- ]?06|goods and services tax registration|gst registration certificate)\b/i,
   trade:
@@ -51,6 +52,25 @@ export function classifyEvidence(text: string) {
   return (Object.keys(documentLabels) as DocumentKind[]).find((kind) =>
     documentLabels[kind].test(text),
   );
+}
+
+const dateLabels = {
+  company: { field: "incorporation-date", label: /^[ \t]*(?:date of incorporation|incorporation date)[ \t]*:[ \t]*(.*)$/gim },
+  gst: { field: "gst-effective-date", label: /^[ \t]*(?:effective date|date of liability|valid from)[ \t]*:[ \t]*(.*)$/gim },
+  bank: { field: "bank-issue-date", label: /^[ \t]*(?:issue date|date of issue|letter date)[ \t]*:[ \t]*(.*)$/gim },
+} as const;
+
+export function readEvidenceDates(file: IntakeFile, knownKind?: DocumentKind): EvidenceDate[] {
+  const fileKind = knownKind ?? classifyEvidence(file.pages.map(({ text }) => text).join("\n"));
+  return file.pages.flatMap(({ page, text, method, readable }) => {
+    const kind = classifyEvidence(text) ?? fileKind;
+    if (!readable || !kind || kind === "pan" || kind === "trade") return [];
+    const { field, label } = dateLabels[kind];
+    return Array.from(text.matchAll(label)).slice(0, 4).map(([, value]) => ({
+      field, value: value.trim().slice(0, 40),
+      source: { fileId: file.id, name: file.name, generation: file.generation, page, method },
+    }));
+  });
 }
 
 export function deriveReview(
@@ -221,5 +241,5 @@ export function deriveReview(
       });
     }
   }
-  return { version, files, edits, values, candidates, issues, required };
+  return { version, files, edits, values, candidates, dates: files.flatMap((file) => readEvidenceDates(file)), issues, required };
 }

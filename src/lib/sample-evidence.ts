@@ -16,6 +16,7 @@ const company = [
       "Certificate of Incorporation",
       "Name of Company: Marigold Components Private Limited",
       "CIN: U12345MH2024PTC123456",
+      "Date of Incorporation: 2024-03-14",
     ],
   },
   {
@@ -24,6 +25,7 @@ const company = [
       "GST REG-06",
       "Legal Name: Marigold Components Private Limited",
       "GSTIN: 27AABCM1234F1ZX",
+      "Effective Date: 2024-06-01",
     ],
   },
 ];
@@ -52,6 +54,7 @@ const proprietor = [
       "Account Holder: Mira Kaul",
       "Account Number: 120100000222",
       "IFSC: TEST0000002",
+      "Issue Date: 2026-10-20",
     ],
   },
 ];
@@ -66,6 +69,7 @@ export const sampleFolders = [
         "Account Holder: Marigold Components Private Limited",
         "Account Number: 120100000111",
         "IFSC: TEST0000001",
+        "Issue Date: 2026-10-20",
       ],
     },
   ],

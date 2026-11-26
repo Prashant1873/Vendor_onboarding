@@ -53,6 +53,11 @@ export type Candidate = {
   source: EvidenceSource;
   documentKind?: DocumentKind;
 };
+export type EvidenceDate = {
+  field: "incorporation-date" | "gst-effective-date" | "bank-issue-date";
+  value: string;
+  source: Omit<EvidenceSource, "excerpt">;
+};
 export type ReviewIssue = {
   kind:
     | "missing-attachment"
@@ -76,6 +81,7 @@ export type IntakeReview = {
   edits: IntakeValues;
   values: IntakeValues;
   candidates: Candidate[];
+  dates: EvidenceDate[];
   issues: ReviewIssue[];
   required: RequiredEvidence[];
 };

@@ -108,6 +108,7 @@ export function IntakeRun({
   const attempts = data?.attempts ?? [];
   const revision = data?.revision;
   const decision = data?.decision;
+  const primary = decision?.findings.find(({ id }) => id === decision.primaryFindingId);
   const recovered = attempts.flatMap((entry) => entry.candidates ?? []);
   const resolved = new Set(recovered.map((item) => item.field));
   const remaining =
@@ -159,11 +160,11 @@ export function IntakeRun({
             <div className="intake-block" aria-labelledby="decision-heading">
               <h3 id="decision-heading">Decision</h3>
               <p role="status"><strong>{decision.status}</strong></p>
+              {primary?.action && <p>{primary.action}</p>}
               <ul className="intake-list">
                 {decision.findings.map((finding) => (
                   <li key={finding.id}>
                     <p>{finding.reason}</p>
-                    {finding.action && <p>{finding.action}</p>}
                     {finding.sources.length > 0 && (
                       <ul className="intake-metadata">
                         {finding.sources.map((source) => (

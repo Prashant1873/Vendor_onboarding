@@ -3,7 +3,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import { isRecordId, requireOwnedRun } from "./case-access";
 import type { Decision } from "./decision-model";
 import { decisionPolicy } from "./decision-store";
-import { deriveReview } from "./evidence-fields";
+import { classifyEvidence, deriveReview } from "./evidence-fields";
 import { CaseUnavailableError, getFirebaseServices } from "./firebase-server";
 import {
   caseRef,
@@ -15,6 +15,8 @@ import {
 import {
   maxFiles,
   type Candidate,
+  type DocumentKind,
+  type EvidenceDate,
   type IntakeFile,
   type IntakeValues,
   type RequiredEvidence,
@@ -22,6 +24,7 @@ import {
 } from "./intake-model";
 
 type FilePointer = Omit<IntakeFile, "pages"> & {
+  documentKind?: DocumentKind;
   pages: Pick<IntakeFile["pages"][number], "page" | "method" | "readable">[];
 };
 export type IntakeRevision = {
@@ -29,6 +32,7 @@ export type IntakeRevision = {
   values: IntakeValues;
   edits: IntakeValues;
   candidates: Candidate[];
+  dates?: EvidenceDate[];
   issues: ReviewIssue[];
   required: RequiredEvidence[];
   files: FilePointer[];
@@ -121,16 +125,17 @@ export async function submitIntake(
       values: review.values,
       edits: review.edits,
       candidates: review.candidates,
+      dates: review.dates,
       issues: review.issues,
       required: review.required,
-      files: current.map(({ pages, ...file }) => ({
-        ...file,
-        pages: pages.map(({ page, method, readable }) => ({
-          page,
-          method,
-          readable,
-        })),
-      })),
+      files: current.map(({ pages, ...file }) => {
+        const documentKind = classifyEvidence(pages.filter(({ readable }) => readable).map(({ text }) => text).join("\n"));
+        return {
+          ...file,
+          ...(documentKind ? { documentKind } : {}),
+          pages: pages.map(({ page, method, readable }) => ({ page, method, readable })),
+        };
+      }),
     };
     tx.create(revision, {
       ...snapshot,
