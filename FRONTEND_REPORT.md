@@ -1,13 +1,27 @@
 # PS-2 frontend verification
 
-Reviewed on 26 November 2026. Scope covers the welcome, vendor intake and correction, and procurement workspaces.
+Completed on 26 November 2026. Scope covers the welcome, vendor intake and correction, and procurement workspaces through application commit `4dee066`.
+
+## Verification results
+
+| Check | Result | Scope |
+| --- | --- | --- |
+| Frontend-skill automated report | **A+ · 100/100** | All **20/20** tooling suites passed using Frontend-skill commit `1ab5d9e`. |
+| PS-2 source scan | **0 blocking and 0 advisory findings** | 49 source files. |
+| PS-2 cognitive UX scan | **0/100** average and peak friction | 16 markup files. |
+| PS-2 build checks | **Passed** | ESLint, TypeScript, and the optimized Next.js build at application commit `4dee066`. |
+| PS-2 desktop evidence follow-up | **5/5 Playwright tests passed** | Application commit `4dee066`, local Firebase emulators. |
+| PS-2 full emulator regression | **58/58 Playwright tests passed** | Earlier frontend baseline `838e395`, before the sticky evidence change. |
+
+The A+ score combines the runner's tooling suites, source detector, and static UX scan. Frontend-skill's complete test tree also passed all 20 suites on clean Ubuntu and Windows checkouts. [GitHub Actions run](https://github.com/Prashant1873/frontend-skill/actions/runs/45862053788)
 
 ## Changes
 
-- Dark remains the default. The header's **Light theme** button provides a keyboard-accessible switch. The browser restores a saved preference before rendering and retains it across both workspaces.
+- The app opens in dark mode by default. The header's **Light theme** button provides a keyboard-accessible switch. The browser restores a saved preference before rendering and retains it across both workspaces.
 - All three vendor steps share one row at phone widths. Each label wraps within its own column, and the active step uses `aria-current="step"`.
 - The browser tab, header, status indicators and shared controls use SVG marks. Font fallbacks match the existing IBM Plex Mono and Departure Mono metrics. The hero uses the system display fallback while HORIZON embedding rights are pending.
 - The header controls and evidence source link provide a 44 px target. Reduced motion suppresses the added control movement.
+- In procurement, the open source pane pins beside the findings in viewports at least 1100 px wide and 540 px tall. The pane can scroll to the application values and other documents. Narrower layouts use the Findings and Evidence tabs.
 
 ## Contrast
 
@@ -33,13 +47,17 @@ Calculated from the active theme tokens using relative luminance. The Playwright
 - The dark-theme journeys at 768 px and 1440 px cover approval, keyboard or pointer navigation, and the source PDF. The welcome checks also cover reduced motion, the still illustration, graphics-context loss, and unavailable webfonts.
 - The 320 px check covers the keyboard theme switch, persistence after reload, contrast, the SVG favicon response, and the single-row progress indicator without horizontal scrolling.
 - At 200% Chromium zoom, keyboard navigation, the upload chooser, submission, procurement evidence, and recovery from an unavailable case work without horizontal page overflow.
+- At 1440 px, the selected PDF and Close source button stayed visible after scrolling down 900 px. Closing the preview returned focus to the control that opened it. The follow-up also covered Run Log source access and both narrow layouts. [Procurement evidence verification](.planning/quick/261126-uvp-pin-procurement-evidence-during-review/261126-uvp-SUMMARY.md)
 
-All 58 Playwright tests passed against the local Firebase emulators. ESLint, TypeScript, and the optimized production build passed.
+The earlier rendered detector scan returned zero findings across six Chromium states covering both welcome themes, narrow welcome and intake, the chooser, and the empty procurement workspace. The desktop evidence follow-up used the Playwright checks above.
 
-## Frontend skill checks
+## Reproduce the report
 
-The source detector returned zero findings on the application files. The bundled browser detector returned zero findings across six rendered states in Chromium, covering both welcome themes, narrow welcome and intake, the chooser, and the empty procurement workspace. The UX scanner returned a peak friction score of 0/100 across 16 markup files.
+From the PS-2 root, run the report with the sibling Frontend-skill checkout at commit `1ab5d9e`.
 
-The installed skill's 20-suite runner reported 4 passes and 16 failures, which produced its automatic grade of D (68/100). Fifteen test entry points are absent from the installation. The detector suite passed 25 assertions and could not run nine fixture assertions because their HTML files are absent. The static HTML parser modules are also missing, so the bundled detector fell back to regex for static HTML. The grade reflects those gaps in the local skill installation.
+```powershell
+New-Item -ItemType Directory -Force playwright-report/frontend-refinement | Out-Null
+node ../Frontend-skill/scripts/test-report.mjs --target src --output playwright-report/frontend-refinement/skill-output-complete.md
+```
 
-The raw skill output and local screenshots are under `playwright-report/frontend-refinement/`.
+The browser scan is under `playwright-report/frontend-refinement/`, and the latest procurement journey captures are under `playwright-report/pinned-procurement/`. [Raw automated scorecard](playwright-report/frontend-refinement/skill-output-complete.md)
