@@ -27,7 +27,7 @@
   color-scheme: dark;
   --font-plex: "IBM Plex Mono", "Plex Mono Fallback", monospace;
   --font-departure: "Departure Mono", "Departure Mono Fallback", monospace;
-  --canvas: #050b19;
+  --canvas: #020611;
   --surface: #0a1529;
   --surface-raised: #101f37;
   --field: #071122;
@@ -45,8 +45,6 @@
   --accent-link: #ff75b8;
   --focus: #ff4fa3;
   --brand-mark: #ff4fa3;
-  --hero-light: #284e9c;
-  --workspace-light: #101e3a;
   --panel-shadow: 0 16px 40px rgb(0 0 0 / 16%);
   --popup-shadow: 0 8px 14px rgb(0 0 0 / 32%);
   --overlay: rgb(4 9 18 / 78%);
@@ -81,8 +79,6 @@
   --accent-tint: #fce7f1;
   --focus: #a01653;
   --brand-mark: #a01653;
-  --hero-light: oklch(67% 0.094 261);
-  --workspace-light: oklch(92% 0.025 261);
   --panel-shadow: 0 8px 24px oklch(28% 0.04 259 / 0.10);
   --popup-shadow: 0 8px 14px oklch(28% 0.04 259 / 0.22);
   --overlay: oklch(24% 0.04 259 / 0.58);
@@ -237,7 +233,6 @@ dd {
   grid-template-columns: 224px minmax(0, 1fr);
   grid-template-rows: 56px 1fr;
   min-height: 100svh;
-  background: radial-gradient(ellipse at 76% 0%, var(--workspace-light), transparent 56%);
 }
 .rail {
   border-right: 1px solid var(--divider);
@@ -344,7 +339,6 @@ dd {
   width: 100%;
   aspect-ratio: 5 / 4;
   overflow: hidden;
-  background: radial-gradient(ellipse at 50% 52%, color-mix(in srgb, var(--hero-light) 40%, transparent), transparent 72%);
 }
 .document-stack img,
 .document-stack canvas {

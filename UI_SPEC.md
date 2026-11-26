@@ -10,11 +10,11 @@ The [Phase 04.1 UI design contract](.planning/phases/04.1-product-ui-and-accessi
 
 ## Colour tokens
 
-Dark is the default theme. Give panels depth through progressively lighter navy surfaces and use borders to show where a surface begins. The original white of an uploaded document remains visible within its navy viewer frame.
+Dark is the default theme. Use a solid canvas on the welcome screen and in both workspaces. Give panels depth through progressively lighter navy surfaces and use borders to show where a surface begins. The original white of an uploaded document remains visible within its navy viewer frame.
 
 | Token | Hex | Use |
 | --- | --- | --- |
-| `canvas` | `#050B19` | Main background and ink on filled pink controls. |
+| `canvas` | `#020611` | Main background. |
 | `surface` | `#0A1529` | Sidebar, cards, table rows, and evidence panels. |
 | `surface-raised` | `#101F37` | Drawers, popovers, and selected elevated regions. |
 | `field` | `#071122` | Input wells, search, and code or evidence excerpts. |
@@ -24,13 +24,13 @@ Dark is the default theme. Give panels depth through progressively lighter navy 
 | `divider` | `#223650` | Decorative separators, table rules, and card borders. |
 | `control-border` | `#627B9F` | Required input outlines and other boundaries users need to perceive. |
 | `accent` | `#FF4FA3` | Primary action fill, focus rings, links, and active navigation marks. |
+| `accent-ink` | `#050B19` | Text on filled pink controls. |
 | `accent-hover` | `#FF75B8` | Primary action hover. |
 | `accent-pressed` | `#F54398` | Primary action pressed state. |
 | `accent-tint` | `#351A35` | Selected rows or active items paired with pink text or a pink marker. |
-| `hero-light` | `#284E9C` | Low-opacity blue lighting behind the hero artwork. |
 | `hero-edge` | `#8EAFFF` | Cool highlights along the document edges. |
 
-Use navy ink on a filled hot-pink button. White on the canvas is **19.66:1**, pink on the raised surface is **5.42:1**, and canvas ink on the default pink fill is **6.46:1**. Control borders reach **3.81:1** against the raised surface. Test the final rendered combinations against WCAG 2.2 AA, including at least **4.5:1** for normal text and **3:1** for large text and applicable non-text UI. [WCAG 2.2 quick reference](https://www.w3.org/WAI/WCAG22/quickref/)
+Use navy ink on a filled hot-pink button. White on the canvas is **20.26:1**, pink on the raised surface is **5.42:1**, and accent ink on the default pink fill is **6.46:1**. Control borders reach **3.81:1** against the raised surface. Test the final rendered combinations against WCAG 2.2 AA, including at least **4.5:1** for normal text and **3:1** for large text and applicable non-text UI. [WCAG 2.2 quick reference](https://www.w3.org/WAI/WCAG22/quickref/)
 
 ### Status colours and labels
 
@@ -78,7 +78,7 @@ Keep the PS-2 masthead and centre a hero up to 1440 px wide below it. From 1024 
 
 1. Set **Vendor onboarding** as the single display headline. Allow a balanced two-line wrap on desktop. Follow it with **Submit vendor documents and see the evidence behind each decision.** Keep the sentence to a readable measure of about 44 characters.
 2. Put **Open Vendor Portal** first in a filled pink button and **Open Procurement Workspace** second in an outlined navy button. Both open their workspaces directly. Place **No sign-in needed. Both workspaces share this browser’s demo.** immediately below them. Allow the buttons to wrap at tablet widths and stack at full width on phones.
-3. Build a single orthographic illustration with three offset document planes above a recessed blue grid. Give the planes visible thickness, fine blue edge lighting, and softly graduated shadows onto the grid. Render the front sheet with abstract form lines and one pink scan line. Use a local blue glow that fades into the page background. Keep the artwork decorative and out of the keyboard and screen reader sequence. Show no labels, figures, or example case outcomes in the scene.
+3. Build a single orthographic illustration with three offset document planes above a recessed blue grid. Give the planes visible thickness, fine blue edge lighting, and softly graduated shadows onto the grid. Render the front sheet with abstract form lines and one pink scan line. Set the illustration against the solid canvas. Keep the artwork decorative and out of the keyboard and screen reader sequence. Show no labels, figures, or example case outcomes in the scene.
 4. Below 1024 px show the full copy, actions, and guest note above the image. Reserve a `5 / 4` illustration frame on desktop and `4 / 3` below 1024 px. Render the same composition as WebP for narrow layouts, reduced motion, or canvas failure. On eligible desktops, show the still while the existing canvas renderer loads and switch only after its first frame. The artwork may settle once or show one scan pass. Keep the text and links usable throughout.
 
 ## Component sources
