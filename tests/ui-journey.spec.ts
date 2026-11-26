@@ -194,6 +194,15 @@ for (const width of [390, 768, 1440]) {
     await expect(original).toHaveAttribute("href", /#page=1$/);
     expect((await original.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await capture("procurement-evidence");
+    if (width >= 1100) {
+      const start = await page.evaluate(() => window.scrollY);
+      await page.evaluate(() => window.scrollBy(0, 900));
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(start + 600);
+      await expect(image).toBeInViewport({ ratio: 0.95 });
+      await expect(page.getByRole("button", { name: "Close source" })).toBeInViewport();
+    } else {
+      await expect(evidence).toHaveCSS("position", "static");
+    }
     await activate(page.getByRole("button", { name: "Close source" }), keyboard);
     await expect(openPage).toBeFocused();
     await writeFile(testInfo.outputPath("source.json"), JSON.stringify({

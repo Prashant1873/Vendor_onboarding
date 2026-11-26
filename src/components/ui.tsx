@@ -136,7 +136,7 @@ export function WorkspaceShell({
 }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="workspace">
+    <div className="workspace" data-workspace={workspace}>
       <header className="bar">
         <Link href="/" aria-label="PS-2 home">
           <Brand />

@@ -843,6 +843,21 @@ dd {
   .findings-pane { grid-area: findings; }
 }
 
+@media (min-width: 1100px) and (min-height: 540px) {
+  [data-workspace="procurement"] .evidence-pane:has(> .evidence-preview) {
+    position: sticky;
+    inset-block-start: 16px;
+    max-block-size: calc(100dvh - 32px);
+    overflow: auto;
+    padding: 4px;
+    margin-inline: -4px;
+  }
+
+  [data-workspace="procurement"] .evidence-preview .run-document {
+    max-height: min(34rem, 62dvh);
+  }
+}
+
 @media (max-width: 767px) {
   .case-filters { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
   .case-filters .case-filter-trigger { display: inline-flex; }
