@@ -1,9 +1,9 @@
 ---
 phase: 4
 slug: follow-up-and-dashboard
-status: planned
-nyquist_compliant: false
-wave_0_complete: false
+status: validated
+nyquist_compliant: true
+wave_0_complete: true
 created: 2026-11-26
 ---
 
@@ -19,3 +19,5 @@ Run tests against the existing Firebase Auth, Firestore and Storage emulators th
 | 04-04 | NOTICE-01, NOTICE-02 | Pending and Rejected use the saved portal content. Approved and superseded runs send zero. Competing calls and uncertain outcomes reuse one provider key. Failures preserve the portal notice. | With authorized controlled settings, record separate provider acceptance and inbox arrival, verify masking and correct-session link access, and mark missing prerequisites as Not run. |
 
 Record the case, revision and run IDs, commands, pass or fail results, and any unrun checks. The Phase 5 release evaluation covers deployed timing targets and three controlled delivery checks.
+
+The full emulator run passed 47 tests. Two tests failed on their original fixture or locator and passed on targeted reruns with the corrected tests. Two additional focused checks passed for field-only resubmission and the provider HTTP contract. Three Firebase runtime contract checks, type checking, lint and the production build also passed. The controlled inbox check remains pending. [User acceptance test](04-UAT.md)
