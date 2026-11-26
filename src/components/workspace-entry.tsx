@@ -191,6 +191,18 @@ export function WorkspaceEntry({
     if (caseId && record)
       body = (
         <>
+          {!vendor && record.status === "draft" && (
+            <div className="intake-block">
+              <h2>Application draft</h2>
+              <p>The vendor can continue this draft from the Vendor Portal.</p>
+            </div>
+          )}
+          {record.status === "submitted" && !record.runId && (
+            <div className="intake-block">
+              <h2>Submitted application</h2>
+              <p>There is no saved run for this application.</p>
+            </div>
+          )}
           {vendor && record.runId && !correctionId && <IntakeSteps active="decision" />}
           {vendor && (record.status === "draft" || correctionId) && !past && (
             <VendorIntake

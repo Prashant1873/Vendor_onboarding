@@ -30,7 +30,8 @@ test("concurrent tabs restore one principal and one durable draft", async ({
   expect(saved.get("status")).toBe("draft");
   await page.reload();
   await page.getByRole("link", { name: "Continue application" }).click();
-  await expect(page.getByText(draft.id)).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/vendor/cases/${draft.id}$`));
+  await expect(page.getByRole("heading", { name: "Upload documents" })).toBeVisible();
   const isolated = await browser.newContext({
     baseURL: process.env.PS2_TEST_ORIGIN,
   });

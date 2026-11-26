@@ -24,17 +24,22 @@ test("both workspaces share one browser identity and protect bookmarked cases", 
     vendorPath = "/vendor/cases/" + id,
     procPath = "/procurement/cases/" + id;
   await procurement.goto(procPath);
-  await expect(procurement.getByText(id)).toBeVisible();
-  for (const view of [page, procurement]) {
+  await expect(procurement.getByRole("heading", { name: "Application draft" })).toBeVisible();
+  for (const [view, path, title] of [
+    [page, vendorPath, "Upload documents"],
+    [procurement, procPath, "Application draft"],
+  ] as const) {
     await view.reload();
-    await expect(view.getByText(id)).toBeVisible();
+    await expect(view).toHaveURL(new RegExp(path + "$"));
+    await expect(view.getByRole("heading", { name: title })).toBeVisible();
   }
   const seed = await seedOwnedRecords(a.uid);
   await procurement.goto("/procurement");
   await procurement
-    .getByRole("link", { name: "Open case", exact: true })
+    .getByRole("link", { name: "Open case: Supplier unavailable", exact: true })
     .click();
-  await expect(procurement.getByText(seed.caseId)).toBeVisible();
+  await expect(procurement).toHaveURL(new RegExp(`/procurement/cases/${seed.caseId}$`));
+  await expect(procurement.getByRole("heading", { name: "Submitted application" })).toBeVisible();
   for (const path of ["/api/procurement/case", "/api/cases/" + id]) {
     const r = await procurement.request.post(path, {
       headers: b.headers,
