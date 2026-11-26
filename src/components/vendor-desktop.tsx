@@ -10,10 +10,12 @@ export function VendorDesktop({
   addFiles,
   disabled,
   replacement,
+  secondary,
 }: {
   addFiles: (files: File[]) => void;
   disabled: boolean;
   replacement?: string;
+  secondary?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [folder, setFolder] = useState<number>();
@@ -39,6 +41,7 @@ export function VendorDesktop({
     <Dialog.Root open={open} onOpenChange={changeOpen}>
       <Dialog.Trigger asChild>
         <Action
+          secondary={secondary}
           aria-disabled={disabled}
           aria-label={replacement ? `Replace document: ${replacement}` : undefined}
           onClick={(event) => {
@@ -49,8 +52,8 @@ export function VendorDesktop({
         </Action>
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="intake-overlay" />
-        <Dialog.Content className="intake-dialog">
+        <Dialog.Overlay className="intake-overlay" data-slot="dialog-overlay" />
+        <Dialog.Content className="intake-dialog" data-slot="dialog-content">
           <header className="intake-heading">
             <Dialog.Title>Vendor’s Desktop</Dialog.Title>
             <Dialog.Close asChild>

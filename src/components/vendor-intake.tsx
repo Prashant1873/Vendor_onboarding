@@ -13,8 +13,11 @@ import {
   type IntakeField,
   type IntakeReview,
   type IntakeValues,
+  type IntakeFile,
+  type Candidate,
 } from "@/lib/intake-model";
-import { Action, Alert } from "./ui";
+import type { CorrectionTarget } from "@/lib/case-access";
+import { Action, Alert, Disclosure, IntakeSteps, SelectField, StatusBadge } from "./ui";
 import { VendorDesktop } from "./vendor-desktop";
 
 type Ticket = {
@@ -25,6 +28,12 @@ type Ticket = {
 };
 type Job = { id: string; file: File; ticket?: Ticket; replaces?: string };
 type Progress = { id: string; name: string; status: string; error?: boolean };
+type Step = "upload" | "review";
+const fieldGroups = [
+  { label: "Business", fields: ["entityType", "legalName", "tradeName", "cin"] },
+  { label: "Tax", fields: ["pan", "gstRegistered", "gstin"] },
+  { label: "Payment", fields: ["holder", "accountNumber", "ifsc"] },
+] as const;
 
 async function responseData<T>(response: Response): Promise<T> {
   const data = await response.json().catch(() => ({}));
@@ -51,19 +60,25 @@ const json = (
 export function VendorIntake({
   caseId,
   correctionId,
+  correctionTarget,
   submitted,
 }: {
   caseId: string;
   correctionId?: string;
+  correctionTarget?: CorrectionTarget;
   submitted: () => void;
 }) {
   const path = `/api/cases/${caseId}/intake${correctionId ? `?correction=${encodeURIComponent(correctionId)}` : ""}`;
   const controller = useRef<AbortController | null>(null);
   const jobs = useRef(new Map<string, Job>());
+  const heading = useRef<HTMLHeadingElement>(null);
+  const focusStep = useRef(false);
+  const stepKey = `ps2:step:${correctionId ?? caseId}`;
   const submissionKey = useRef<{ id: string; payload: string } | undefined>(
     undefined,
   );
   const [review, setReview] = useState<IntakeReview>();
+  const [step, setStep] = useState<Step>("upload");
   const [pendingEdits, setPendingEdits] = useState<IntakeValues>({});
   const [progress, setProgress] = useState<Progress[]>([]);
   const [announcement, setAnnouncement] = useState("");
@@ -84,13 +99,39 @@ export function VendorIntake({
         );
         if (!load.signal.aborted) {
           setReview(data);
+          try {
+            if (data.files.length && sessionStorage.getItem(stepKey) === "review")
+              setStep("review");
+          } catch {
+            // The saved case remains usable when browser storage is restricted.
+          }
         }
       } catch (failure) {
         if (!load.signal.aborted) setError(message(failure));
       }
     })();
     return () => load.abort();
-  }, [path, attempt]);
+  }, [path, attempt, stepKey]);
+
+  useEffect(() => {
+    if (!focusStep.current) return;
+    focusStep.current = false;
+    heading.current?.focus();
+  }, [step]);
+
+  useEffect(() => {
+    if (correctionId) heading.current?.focus();
+  }, [correctionId]);
+
+  function showStep(next: Step) {
+    focusStep.current = true;
+    setStep(next);
+    try {
+      sessionStorage.setItem(stepKey, next);
+    } catch {
+      // The active step still changes in this tab.
+    }
+  }
 
   useEffect(() => {
     const upload = jobs.current;
@@ -174,7 +215,8 @@ export function VendorIntake({
           if (result.status === 410) job.ticket = undefined;
           setReview(await responseData<IntakeReview>(result));
           jobs.current.delete(job.id);
-          update(job, "Ready to review");
+          setProgress((previous) => previous.filter(({ id }) => id !== job.id));
+          setAnnouncement(`${file.name}. Ready to review.`);
         } catch (failure) {
           if (batch.signal.aborted) break;
           update(job, `Upload failed. ${message(failure)}`, true);
@@ -210,7 +252,7 @@ export function VendorIntake({
     void processFiles(list);
   }
 
-  async function save(submit: boolean) {
+  async function save(submit: boolean, next?: Step) {
     if (!review || controller.current) return;
     const request = new AbortController();
     controller.current = request;
@@ -248,6 +290,7 @@ export function VendorIntake({
         setReview(saved);
         setPendingEdits({});
         setAnnouncement("Review saved.");
+        if (next) showStep(next);
       }
     } catch (failure) {
       if (!request.signal.aborted) setError(message(failure));
@@ -268,221 +311,219 @@ export function VendorIntake({
       (field !== "cin" || values.entityType === "company") &&
       (field !== "gstin" || values.gstRegistered === "yes"),
   );
+  const baseline = review?.correctionBase;
+  const changedFiles = review?.files.filter(({ id }) => baseline && !baseline.fileIds.includes(id)) ?? [];
+  const changedFields = visibleFields.filter((field) => baseline && edits[field] !== baseline.edits[field]);
+  const affectedFile = correctionTarget && "fileId" in correctionTarget
+    ? review?.files.find(({ id }) => id === correctionTarget.fileId) ?? changedFiles.at(-1)
+    : undefined;
+  const affectedField = correctionTarget && "field" in correctionTarget &&
+    visibleFields.includes(correctionTarget.field) ? correctionTarget.field : undefined;
+  const canAdvance = Boolean(review?.files.length && !busy && !progress.some(({ error }) => error) &&
+    (!correctionId || changedFiles.length || changedFields.length));
+  const issues = preview?.issues ?? [];
+  const needsAttention = visibleFields.filter((field) =>
+    review?.issues.some((issue) => issue.field === field) ||
+    issues.some((issue) => issue.field === field && !Object.hasOwn(pendingEdits, field)));
+  const title = step === "review" ? correctionId ? "Review changes" : "Review details"
+    : correctionId ? affectedField ? "Correct details" : "Update evidence" : "Upload documents";
+
+  function editField(field: IntakeField) {
+    return (
+      <ReviewField key={field} field={field} value={values[field] ?? ""} busy={busy}
+        edited={Object.hasOwn(edits, field)}
+        candidates={review?.candidates.filter((candidate) => candidate.field === field) ?? []}
+        onChange={(value) => setPendingEdits((previous) => ({ ...previous, [field]: value }))}
+      />
+    );
+  }
+
+  function fileRow(file: IntakeFile, offerReplacement = false) {
+    return (
+      <li key={file.id} className="intake-file">
+        <div className="intake-row">
+          <strong>{file.name}</strong>
+          <StatusBadge tone="approved">Ready</StatusBadge>
+        </div>
+        <details>
+          <summary>{file.pages.length} {file.pages.length === 1 ? "page" : "pages"} · Source evidence</summary>
+          {file.pages.map((page) => (
+            <section key={page.page}>
+              <h4>Page {page.page} · {page.method === "pdf-text" ? "PDF text" : "Browser OCR"}</h4>
+              <p className="intake-excerpt">{page.readable ? page.text : "Text could not be read. Recovery may be possible after submission."}</p>
+            </section>
+          ))}
+        </details>
+        {offerReplacement && <VendorDesktop
+          addFiles={(files) => addFiles(files, file.id)}
+          disabled={busy}
+          secondary={canAdvance}
+          replacement={file.name}
+        />}
+      </li>
+    );
+  }
+
+  function back() {
+    if (Object.keys(pendingEdits).length) void save(false, "upload");
+    else showStep("upload");
+  }
+
   return (
-    <section className="intake" aria-labelledby="evidence-heading">
-      <h2 id="evidence-heading">{correctionId ? "Correct application" : "Application evidence"}</h2>
-      <p>
-        Add fictional PDF or image evidence. Review the extracted details before
-        submitting.
-      </p>
-      <VendorDesktop addFiles={addFiles} disabled={busy || !review} />
-      <p className="sr-only" role="status">
-        {announcement}
-      </p>
+    <section className="intake guided-intake" aria-labelledby="evidence-heading">
+      <IntakeSteps active={step} />
+      <h2 id="evidence-heading" tabIndex={-1} ref={heading}>{title}</h2>
+      <p className="sr-only" role="status">{announcement}</p>
       {error && (
-        <>
+        <div className="intake-block">
           <Alert>{error}</Alert>
-          <Action
-            secondary
-            disabled={busy}
-            onClick={() => {
-              setError("");
-              retryLoad((current) => current + 1);
-            }}
-          >
+          <Action secondary disabled={busy} onClick={() => { setError(""); retryLoad((current) => current + 1); }}>
             {review ? "Reload latest review" : "Reload evidence"}
           </Action>
-        </>
+        </div>
       )}
       {!review && !error && <p role="status">Loading evidence…</p>}
-      {progress.length > 0 && (
-        <ul className="intake-list" aria-label="Upload progress">
-          {progress.map((item) => (
-            <li key={item.id} className="intake-row">
-              <div>
-                <strong>{item.name}</strong>
-                <p>{item.status}</p>
-              </div>
-              {item.error && (
-                <Action
-                  secondary
-                  disabled={busy}
-                  onClick={() => {
-                    const job = jobs.current.get(item.id);
-                    if (job) void processFiles([job]);
-                  }}
-                >
-                  Retry {item.name}
-                </Action>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-      {!!review?.files.length && (
+
+      {step === "upload" && review && (
         <>
-          <div className="intake-block">
-            <h3>Uploaded evidence</h3>
-            <ul className="intake-list">
-              {review.files.map((file) => (
-                <li key={file.id}>
-                  <details>
-                    <summary>
-                      {file.name} · {file.pages.length}{" "}
-                      {file.pages.length === 1 ? "page" : "pages"}
-                    </summary>
-                    {file.pages.map((page) => (
-                      <section key={page.page}>
-                        <h4>
-                          Page {page.page} ·{" "}
-                          {page.method === "pdf-text"
-                            ? "PDF text"
-                            : "Browser OCR"}
-                        </h4>
-                        <p className="intake-excerpt">
-                          {page.readable
-                            ? page.text
-                            : "Text could not be read. Recovery may be possible after submission."}
-                        </p>
-                      </section>
-                    ))}
-                  </details>
-                  {correctionId && <VendorDesktop
-                    addFiles={(files) => addFiles(files, file.id)}
-                    disabled={busy}
-                    replacement={file.name}
-                  />}
+          {!correctionId && <p>Choose fictional vendor documents or upload your own demo files.</p>}
+          {affectedField && !affectedFile && editField(affectedField)}
+          {affectedFile && <ul className="intake-list">{fileRow(affectedFile, true)}</ul>}
+          {!affectedField && !affectedFile && (
+            <VendorDesktop addFiles={addFiles} disabled={busy} secondary={canAdvance} />
+          )}
+          {!!progress.length && (
+            <ul className="intake-list" aria-label="Upload progress">
+              {progress.map((item) => (
+                <li key={item.id} className="intake-row">
+                  <div><strong>{item.name}</strong><p>{item.status}</p></div>
+                  {item.error && <div className="intake-actions">
+                    <Action secondary disabled={busy} aria-label={`Retry ${item.name}`} onClick={() => {
+                      const job = jobs.current.get(item.id);
+                      if (job) void processFiles([job]);
+                    }}>Retry upload</Action>
+                    <Action secondary disabled={busy} aria-label={`Dismiss ${item.name}`} onClick={() => {
+                      jobs.current.delete(item.id);
+                      setProgress((previous) => previous.filter(({ id }) => id !== item.id));
+                    }}>Dismiss</Action>
+                  </div>}
                 </li>
               ))}
             </ul>
-          </div>
-          <form
-            className="intake-block"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void save(true);
-            }}
-          >
-            <h3>Review application details</h3>
-            <p>
-              Confirm missing or conflicting values. Extracted evidence stays
-              attached to the review.
-            </p>
-            <div className="intake-grid">
-              {visibleFields.map((field) => {
-                const sources = review.candidates.filter(
-                  (candidate) => candidate.field === field,
-                );
-                const value = values[field] ?? "";
-                const change = (input: string) =>
-                  setPendingEdits((previous) => ({
-                    ...previous,
-                    [field]: input,
-                  }));
-                return (
-                  <div className="intake-field" key={field}>
-                    <label htmlFor={`intake-${field}`}>{fields[field]}</label>
-                    {field === "entityType" || field === "gstRegistered" ? (
-                      <select
-                        id={`intake-${field}`}
-                        value={value}
-                        onChange={(event) => change(event.target.value)}
-                        disabled={busy}
-                      >
-                        <option value="">Choose an option</option>
-                        {field === "entityType" ? (
-                          <>
-                            <option value="company">Company</option>
-                            <option value="proprietor">Sole proprietor</option>
-                          </>
-                        ) : (
-                          <>
-                            <option value="yes">Registered</option>
-                            <option value="no">Unregistered</option>
-                          </>
-                        )}
-                      </select>
-                    ) : (
-                      <input
-                        id={`intake-${field}`}
-                        value={value}
-                        onChange={(event) => change(event.target.value)}
-                        maxLength={160}
-                        disabled={busy}
-                      />
-                    )}
-                    {!!sources.length && (
-                      <details className="intake-sources">
-                        <summary>Source evidence</summary>
-                        <ul>
-                          {sources.map((candidate, index) => (
-                            <li
-                              key={`${candidate.source.fileId}-${candidate.source.page}-${index}`}
-                            >
-                              <span>
-                                {candidate.source.name}, page{" "}
-                                {candidate.source.page}
-                              </span>
-                              <p>{candidate.source.excerpt}</p>
-                            </li>
-                          ))}
-                        </ul>
-                      </details>
-                    )}
-                    {Object.hasOwn(edits, field) && (
-                      <p className="intake-metadata">Vendor-entered value</p>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-            <section
-              className="intake-block"
-              aria-label="Evidence requirements"
-            >
-              <h3>Evidence requirements</h3>
+          )}
+          {!!review.files.length && !correctionId && (
+            <ul className="intake-list" aria-label="Uploaded evidence">{review.files.map((file) => fileRow(file))}</ul>
+          )}
+          {correctionId && (
+            <Disclosure label="Other evidence and details">
+              {(affectedField || affectedFile) && <VendorDesktop addFiles={addFiles} disabled={busy} secondary />}
               <ul className="intake-list">
-                {preview?.required.map((item) => (
-                  <li key={item.kind}>
-                    {item.present ? "Provided" : "Needed"} · {item.label}
-                  </li>
-                ))}
+                {review.files.filter(({ id }) => id !== affectedFile?.id).map((file) => fileRow(file, true))}
               </ul>
-              {!!preview?.issues.length && (
-                <ul
-                  className="intake-list intake-issues"
-                  aria-label="Items to review"
-                >
-                  {preview.issues
-                    .filter((issue) => issue.kind !== "missing-attachment")
-                    .map((issue, index) => (
-                      <li key={index}>{issue.message}</li>
-                    ))}
-                </ul>
-              )}
-            </section>
-            <div className="intake-actions">
-              <Action type="submit" disabled={busy}>
-                {correctionId ? "Resubmit" : "Submit for review"}
-              </Action>
-              <Action
-                type="button"
-                secondary
-                disabled={busy}
-                onClick={() => void save(false)}
-              >
-                Save changes
-              </Action>
-            </div>
-          </form>
+              {visibleFields.filter((field) => field !== affectedField).map(editField)}
+            </Disclosure>
+          )}
+          {canAdvance && (
+            <Action onClick={() => {
+              if (correctionId && Object.keys(pendingEdits).length) void save(false, "review");
+              else showStep("review");
+            }}>{correctionId ? "Review changes" : "Review details"}</Action>
+          )}
         </>
+      )}
+
+      {step === "review" && review && (
+        <form className="intake-block" data-slot="form"
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && event.target instanceof HTMLInputElement) event.preventDefault();
+          }}
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (canAdvance) void save(true);
+          }}>
+          {correctionId && (
+            <ul className="change-summary" aria-label="Changed items">
+              {changedFiles.map(({ id, name }) => <li key={id}>{name}</li>)}
+              {changedFields.map((field) => <li key={field}>{fields[field]} · {values[field] || "Cleared"}</li>)}
+            </ul>
+          )}
+          {(!!issues.length || !!needsAttention.length) && (
+            <section className="intake-block" aria-labelledby="review-attention">
+              <h3 id="review-attention">Items to review</h3>
+              {!!issues.length && <ul className="intake-list intake-issues">
+                {issues.map((issue, index) => <li key={index}>{issue.message}</li>)}
+              </ul>}
+              {!!needsAttention.length && <div className="intake-grid">{needsAttention.map(editField)}</div>}
+            </section>
+          )}
+          {fieldGroups.map(({ label, fields: group }) => {
+            const editable = group.filter((field) => visibleFields.includes(field) && !needsAttention.includes(field));
+            if (!editable.length) return null;
+            const summary = label === "Business" ? values.legalName
+              : label === "Tax" ? values.gstRegistered === "yes" ? "GST registered" : "Tax details"
+              : values.holder;
+            return (
+              <div key={label} className="review-group">
+                <h3>{label}</h3>
+                {summary && <p>{summary}</p>}
+                <Disclosure label={`Edit ${label.toLowerCase()} details`}>
+                  <div className="intake-grid">{editable.map(editField)}</div>
+                </Disclosure>
+              </div>
+            );
+          })}
+          <Disclosure label="Evidence requirements">
+            <ul className="intake-list">
+              {preview?.required.map((item) => (
+                <li key={item.kind}>{item.present ? "Provided" : "Needed"} · {item.label}</li>
+              ))}
+            </ul>
+          </Disclosure>
+          <div className="intake-actions">
+            <Action type="submit" disabled={!canAdvance}>{correctionId ? "Resubmit" : "Submit for review"}</Action>
+            <Action secondary disabled={busy} onClick={back}>Back</Action>
+            {!!Object.keys(pendingEdits).length &&
+              <Action secondary disabled={busy} onClick={() => void save(false)}>Save changes</Action>}
+          </div>
+        </form>
       )}
     </section>
   );
 }
 
+function ReviewField({ field, value, candidates, busy, edited, onChange }: {
+  field: IntakeField; value: string; candidates: Candidate[]; busy: boolean; edited: boolean;
+  onChange: (value: string) => void;
+}) {
+  const id = "intake-" + field;
+  return (
+    <div className="intake-field" data-slot="form-field">
+      <label htmlFor={id}>{fields[field]}</label>
+      {field === "entityType" || field === "gstRegistered" ? (
+        <SelectField id={id} value={value} onChange={onChange} disabled={busy}
+          options={field === "entityType" ? [["company", "Company"], ["proprietor", "Sole proprietor"]]
+            : [["yes", "Registered"], ["no", "Unregistered"]]} />
+      ) : (
+        <input id={id} value={value} onChange={(event) => onChange(event.target.value)}
+          maxLength={160} disabled={busy} />
+      )}
+      {!!candidates.length && (
+        <Disclosure label="Source evidence">
+          <ul className="intake-list">
+            {candidates.map(({ source }, index) => (
+              <li key={`${source.fileId}-${source.page}-${index}`}>
+                <strong>{source.name}, page {source.page}</strong>
+                <p className="intake-excerpt">{source.excerpt}</p>
+              </li>
+            ))}
+          </ul>
+        </Disclosure>
+      )}
+      {edited && <p className="intake-metadata">Vendor-entered value</p>}
+    </div>
+  );
+}
+
 function message(error: unknown) {
-  return error instanceof Error
-    ? error.message
-    : "The file could not be processed. Try again.";
+  return error instanceof Error ? error.message : "The file could not be processed. Try again.";
 }

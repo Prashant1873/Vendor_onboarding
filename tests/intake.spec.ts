@@ -10,7 +10,7 @@ async function start(page: Page) {
   const guest = await enter(page);
   await page.getByRole("button", { name: "Start application" }).click();
   await expect(
-    page.getByRole("heading", { name: "Application evidence" }),
+    page.getByRole("heading", { name: "Upload documents" }),
   ).toBeVisible();
   const caseId = new URL(page.url()).pathname.split("/").at(-1)!;
   return { ...guest, caseId, path: `/api/cases/${caseId}` };
@@ -41,22 +41,29 @@ test("vendor reviews native PDF evidence, saves a correction and submits the imm
   );
   await selectFolder(page, 1);
   await worker;
-  await expect(
-    page.getByRole("button", { name: "Upload Document" }),
-  ).toBeEnabled();
-  await expect(page.getByLabel("Business type")).toHaveValue("company");
-  await expect(page.getByLabel("GST registration")).toHaveValue("yes");
+  await expect(page.getByRole("button", { name: "Submit for review" })).toHaveCount(0);
+  await expect(page.getByLabel("Legal name", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Review details" })).toBeEnabled();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Upload documents" })).toBeVisible();
+  await page.getByRole("button", { name: "Review details" }).click();
+  await expect(page.getByRole("heading", { name: "Review details" })).toBeFocused();
+  await page.getByRole("button", { name: "Edit business details" }).click();
+  await expect(page.getByRole("combobox", { name: "Business type" })).toHaveText(/Company/);
   await expect(page.getByLabel("Legal name", { exact: true })).toHaveValue(
     "Marigold Components Private Limited",
   );
   await page
     .getByLabel("Legal name", { exact: true })
     .fill("Marigold Components Pvt Ltd");
-  await page.getByRole("button", { name: "Save changes" }).click();
+  await page.getByRole("button", { name: "Back", exact: true }).click();
   await expect(
     page.getByRole("status").filter({ hasText: "Review saved." }),
   ).toHaveCount(1);
+  await expect(page.getByRole("heading", { name: "Upload documents" })).toBeFocused();
+  await page.getByRole("button", { name: "Review details" }).click();
   await page.reload();
+  await page.getByRole("button", { name: "Edit business details" }).click();
   await expect(page.getByLabel("Legal name", { exact: true })).toHaveValue(
     "Marigold Components Pvt Ltd",
   );
@@ -113,16 +120,19 @@ test("proprietor requirements and unreadable or missing bank evidence remain dis
   await page.emulateMedia({ reducedMotion: "reduce" });
   await start(page);
   await selectFolder(page, 2);
-  await expect(
-    page.getByRole("button", { name: "Upload Document" }),
-  ).toBeEnabled();
-  await expect(page.getByLabel("Business type")).toHaveValue("proprietor");
+  await page.getByRole("button", { name: "Review details" }).click();
+  await page.getByRole("button", { name: "Edit business details" }).click();
+  await expect(page.getByRole("combobox", { name: "Business type" })).toHaveText(/Sole proprietor/);
   await expect(page.getByLabel("Trade name")).toHaveValue("Pebble Workshop");
+  await page.getByRole("button", { name: "Evidence requirements" }).click();
   await expect(
     page.getByText("Provided · Supporting trade-name evidence"),
   ).toBeVisible();
-  await page.getByLabel("GST registration").selectOption("yes");
+  await page.getByRole("button", { name: "Edit tax details" }).click();
+  await page.getByRole("combobox", { name: "GST registration" }).click();
+  await page.getByRole("option", { name: "Registered", exact: true }).click();
   await expect(page.getByText("Needed · GST REG-06 certificate")).toBeVisible();
+  await page.getByRole("button", { name: "Back", exact: true }).click();
   await page.getByRole("button", { name: "Upload Document" }).click();
   await page.getByLabel("Choose files from this device").setInputFiles([
     {
@@ -152,9 +162,13 @@ test("proprietor requirements and unreadable or missing bank evidence remain dis
   await expect(
     page.getByRole("button", { name: "Retry Invalid.pdf" }),
   ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Review details" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Dismiss Invalid.pdf" }).click();
+  await page.getByRole("button", { name: "Review details" }).click();
   await expect(
     page.getByText("Confirm pan. The documents show different values."),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Edit payment details" }).click();
   await expect(page.getByLabel("Account holder")).toHaveValue("Mira Kaul");
 });
 

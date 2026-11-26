@@ -17,7 +17,7 @@ test("complete company receives a saved Approved decision in both workspaces", a
   const guest = await enter(page);
   await page.getByRole("button", { name: "Start application" }).click();
   await expect(
-    page.getByRole("heading", { name: "Application evidence" }),
+    page.getByRole("heading", { name: "Upload documents" }),
   ).toBeVisible();
   const caseId = new URL(page.url()).pathname.split("/").at(-1)!;
   const upload = page.getByRole("button", { name: "Upload Document" });
@@ -27,6 +27,8 @@ test("complete company receives a saved Approved decision in both workspaces", a
   for (const checkbox of await desktop.getByRole("checkbox").all())
     await checkbox.check();
   await desktop.getByRole("button", { name: "Use selected files" }).click();
+  await page.getByRole("button", { name: "Review details" }).click();
+  await page.getByRole("button", { name: "Edit business details" }).click();
   await expect(page.getByLabel("Legal name", { exact: true })).toHaveValue(
     "Marigold Components Private Limited",
   );

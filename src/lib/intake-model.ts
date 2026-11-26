@@ -89,6 +89,7 @@ export type IntakeReview = {
   dates: EvidenceDate[];
   issues: ReviewIssue[];
   required: RequiredEvidence[];
+  correctionBase?: { fileIds: string[]; edits: IntakeValues };
 };
 
 export function isEvidenceType(value: unknown): value is EvidenceType {

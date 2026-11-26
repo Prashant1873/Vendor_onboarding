@@ -1,6 +1,7 @@
 import type { Firestore } from "firebase-admin/firestore";
 import type { Decision, DecisionStatus } from "./decision-model";
 import type { IntakeRevision } from "./intake-revision";
+import { fields, type IntakeField } from "./intake-model";
 import { CaseUnavailableError } from "./firebase-server";
 export { CaseUnavailableError };
 export function isRecordId(id: unknown): id is string {
@@ -26,6 +27,8 @@ export async function requireOwnedCase(
   return { id: record.id, status: status as "draft" | "submitted", ...(isRecordId(runId) ? { runId } : {}) };
 }
 
+export type CorrectionTarget = { fileId: string } | { field: IntakeField };
+
 export type CaseHistory = {
   id: string;
   status: "draft" | "submitted";
@@ -34,6 +37,7 @@ export type CaseHistory = {
   correctionId?: string;
   currentDecision?: {
     runId: string; revisionId: string; status: DecisionStatus; reason?: string; action?: string;
+    correctionTarget?: CorrectionTarget;
   };
   history?: { runId: string; revisionId: string; status?: DecisionStatus }[];
 };
@@ -68,12 +72,26 @@ export async function loadCaseHistory(db: Firestore, uid: string, caseId: string
     const primary = decision?.findings.find(({ id }) => id === decision.primaryFindingId);
     const savedNotice = notice?.get("caseId") === caseId && notice?.get("runId") === publishedRun && notice?.get("revisionId") === publishedRevision
       ? notice : undefined;
+    let correctionTarget: CorrectionTarget | undefined;
+    if (primary && savedNotice?.get("action")) {
+      const revision = revisions.docs.find(({ id }) => id === publishedRevision);
+      const files = (revision?.get("files") ?? []) as IntakeRevision["files"];
+      const source = primary.sources.find((source) => source.kind === "document" &&
+        files.some(({ id, generation }) => id === source.fileId && generation === source.generation));
+      const submitted = primary.sources.find((source) => source.kind === "submitted");
+      const codeField = primary.code.split("-")[0];
+      const field = submitted?.field ?? (Object.hasOwn(fields, codeField) ? codeField as IntakeField : undefined);
+      const replace = primary.result === "unreadable" || primary.code.startsWith("bank-") || !field;
+      if (replace && source?.kind === "document") correctionTarget = { fileId: source.fileId };
+      else if (field) correctionTarget = { field };
+    }
     const correctionId = record.get("correction.runId") === runId && record.get("correction.revisionId") === revisionId
       ? record.get("correction.id") as string | undefined : undefined;
     return {
       ...summary, runId, revisionId, history, correctionId,
       ...(decision ? { currentDecision: { runId: publishedRun, revisionId: publishedRevision,
-        status: decision.status, reason: savedNotice?.get("reason") ?? primary?.reason, action: savedNotice?.get("action") } } : {}),
+        status: decision.status, reason: savedNotice?.get("reason") ?? primary?.reason, action: savedNotice?.get("action"),
+        correctionTarget } } : {}),
     };
   }, { readOnly: true });
 }

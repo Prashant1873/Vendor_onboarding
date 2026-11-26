@@ -1,6 +1,8 @@
 "use client";
 import Link from "next/link";
 import { Slot } from "@radix-ui/react-slot";
+import * as Collapsible from "@radix-ui/react-collapsible";
+import * as Select from "@radix-ui/react-select";
 import { cva } from "class-variance-authority";
 import { useState, type ComponentProps, type ReactNode } from "react";
 
@@ -33,6 +35,66 @@ export function Alert({ children }: { children: ReactNode }) {
     <div data-slot="alert" className="alert" role="alert">
       {children}
     </div>
+  );
+}
+
+export function StatusBadge({
+  tone,
+  children,
+}: {
+  tone: "approved" | "pending" | "rejected" | "progress";
+  children: ReactNode;
+}) {
+  const icon = { approved: "✓", pending: "◷", rejected: "!", progress: "◌" }[tone];
+  return <span className="status-badge" data-slot="badge" data-tone={tone}>
+    <span aria-hidden="true">{icon}</span>{children}
+  </span>;
+}
+
+export function Disclosure({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <Collapsible.Root className="disclosure" data-slot="collapsible">
+      <Collapsible.Trigger className="disclosure-trigger">{label}</Collapsible.Trigger>
+      <Collapsible.Content className="intake-block">{children}</Collapsible.Content>
+    </Collapsible.Root>
+  );
+}
+
+export function SelectField({ id, value, onChange, options, disabled }: {
+  id: string;
+  value: string;
+  onChange: (value: string) => void;
+  options: ReadonlyArray<readonly [string, string]>;
+  disabled?: boolean;
+}) {
+  return (
+    <Select.Root value={value} onValueChange={onChange} disabled={disabled}>
+      <Select.Trigger id={id} className="select-trigger" data-slot="select-trigger">
+        <Select.Value placeholder="Choose an option" />
+        <Select.Icon aria-hidden="true">⌄</Select.Icon>
+      </Select.Trigger>
+      <Select.Portal>
+        <Select.Content className="select-content" position="popper" sideOffset={4}>
+          <Select.Viewport>
+            {options.map(([key, label]) => (
+              <Select.Item className="select-item" key={key} value={key}>
+                <Select.ItemText>{label}</Select.ItemText>
+                <Select.ItemIndicator aria-hidden="true">✓</Select.ItemIndicator>
+              </Select.Item>
+            ))}
+          </Select.Viewport>
+        </Select.Content>
+      </Select.Portal>
+    </Select.Root>
+  );
+}
+
+export function IntakeSteps({ active }: { active: "upload" | "review" | "decision" }) {
+  return (
+    <ol className="intake-steps" aria-label="Application progress">
+      {([["upload", "Upload documents"], ["review", "Review details"], ["decision", "Decision"]] as const)
+        .map(([step, label]) => <li key={step} aria-current={active === step ? "step" : undefined}>{label}</li>)}
+    </ol>
   );
 }
 export function Brand() {

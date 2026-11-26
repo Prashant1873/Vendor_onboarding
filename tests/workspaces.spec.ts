@@ -18,7 +18,7 @@ test("both workspaces share one browser identity and protect bookmarked cases", 
   ).toBeVisible();
   await page.getByRole("button", { name: "Start application" }).click();
   await expect(
-    page.getByRole("heading", { name: "Saved draft" }),
+    page.getByRole("heading", { name: "Upload documents" }),
   ).toBeVisible();
   const id = page.url().split("/").pop()!,
     vendorPath = "/vendor/cases/" + id,

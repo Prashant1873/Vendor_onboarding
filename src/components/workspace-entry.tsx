@@ -7,7 +7,7 @@ import {
   guestFetch,
   SessionExpiredError,
 } from "@/lib/guest-client";
-import { Action, Alert, WorkspaceShell } from "./ui";
+import { Action, Alert, IntakeSteps, WorkspaceShell } from "./ui";
 import { VendorIntake } from "./vendor-intake";
 import { IntakeRun } from "./intake-run";
 import { ProcurementCases } from "./procurement-cases";
@@ -173,31 +173,23 @@ export function WorkspaceEntry({
     if (caseId && record)
       body = (
         <>
-          <span className="status">{record.status}</span>
-          <h2>
-            {record.status === "draft"
-              ? "Saved draft"
-              : "Submitted application"}
-          </h2>
-          <dl>
-            <dt>Case ID</dt>
-            <dd>{record.id}</dd>
-          </dl>
+          {vendor && record.runId && !correctionId && <IntakeSteps active="decision" />}
           {vendor && (record.status === "draft" || correctionId) && !past && (
             <VendorIntake
               key={correctionId ?? record.id}
               caseId={record.id}
               correctionId={correctionId}
+              correctionTarget={published?.correctionTarget}
               submitted={submitted}
             />
           )}
           {vendor && published?.action && published.runId === record.runId && !correctionId && !past && (
             <Action disabled={saving} onClick={() => void openCorrection(record)}>
-              {saving ? "Opening correction…" : "Correct details"}
+              {saving ? "Opening correction…" : published.correctionTarget && "fileId" in published.correctionTarget ? "Replace document" : "Correct details"}
             </Action>
           )}
           {correctionError && <Alert>{correctionError}</Alert>}
-          {!!history.length && (
+          {!!history.length && !correctionId && (
             <div className="intake-block intake-field">
               <label htmlFor="revision-history">Revision history</label>
               <select id="revision-history" value={past?.runId ?? ""} onChange={(event) => setSelectedRun(event.target.value)}>
@@ -217,12 +209,12 @@ export function WorkspaceEntry({
             </div>
           )}
           {record.runId && (
-            <div hidden={Boolean(past)}>
+            <div hidden={Boolean(past || correctionId)}>
               <IntakeRun key={record.runId} caseId={record.id} runId={record.runId} vendor={vendor} />
             </div>
           )}
           {past && <IntakeRun key={past.runId} caseId={record.id} runId={past.runId} vendor={false} historical />}
-          {vendor && (
+          {vendor && record.runId && !correctionId && (
             <Action secondary asChild>
               <Link href={"/procurement/cases/" + record.id}>
                 View in Procurement Workspace

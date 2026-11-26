@@ -199,11 +199,18 @@ export function readReview(ref: DocumentReference, uid: string, correctionId?: s
   return getFirebaseServices().db.runTransaction(
     async (tx) => {
       const draft = await ownDraft(tx, ref, uid, correctionId);
-      return deriveReview(
+      const review = deriveReview(
         await readyFiles(tx, ref, draft.correction?.files),
         draft.edits,
         draft.version,
       );
+      if (!draft.correction) return review;
+      const original = (await tx.get(ref.collection("revisions").doc(draft.correction.revisionId))).data() as IntakeRevision | undefined;
+      if (original?.caseId !== ref.id) throw new CaseUnavailableError();
+      return { ...review, correctionBase: {
+        fileIds: original.files.map(({ id }) => id),
+        edits: original.edits,
+      } };
     },
     { readOnly: true },
   );

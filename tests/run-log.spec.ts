@@ -13,6 +13,7 @@ test("native evidence produces the same persisted timeline and Run Log and opens
   await desktop.getByRole("button", { name: "Use selected files" }).click();
   const upload = page.getByRole("button", { name: "Upload Document" });
   await expect(upload).toHaveAttribute("aria-disabled", "false");
+  await page.getByRole("button", { name: "Review details" }).click();
   await page.getByRole("button", { name: "Submit for review" }).click();
   await expect(page.getByText("Approved", { exact: true })).toBeVisible();
   const caseId = new URL(page.url()).pathname.split("/").at(-1)!;

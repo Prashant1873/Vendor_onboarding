@@ -57,7 +57,7 @@ for (const width of [390, 768, 1440])
         el.click();
       });
       await expect(
-        page.getByRole("heading", { name: "Saved draft" }),
+        page.getByRole("heading", { name: "Upload documents" }),
       ).toBeVisible();
       expect(
         (

@@ -20,6 +20,8 @@ test("Vendor’s Desktop supports a same-case Pending to Approved correction", a
   for (const item of await desktop.getByRole("checkbox").all()) await item.check();
   await desktop.getByRole("button", { name: "Use selected files" }).click();
   await expect(upload).toBeFocused();
+  await page.getByRole("button", { name: "Review details" }).click();
+  await page.getByRole("button", { name: "Edit business details" }).click();
   const submit = page.getByRole("button", { name: "Submit for review" });
   await expect(submit).toBeEnabled();
   await expect(page.getByLabel("Legal name", { exact: true })).toHaveValue("Marigold Components Private Limited");
@@ -35,10 +37,15 @@ test("Vendor’s Desktop supports a same-case Pending to Approved correction", a
   const oldFile = await page.request.get(`${path}/files/${cheque.id}`, { headers: guest.headers });
   expect(oldFile.ok()).toBe(true);
 
-  await page.getByRole("button", { name: "Correct details" }).click();
+  await page.getByRole("button", { name: "Replace document", exact: true }).click();
+  const replace = page.getByRole("button", { name: "Replace document: Cancelled cheque.pdf" });
+  await expect(replace).toBeVisible();
+  await expect(page.getByRole("button", { name: "Resubmit" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Other evidence and details" }).click();
   await page.getByLabel("Legal name", { exact: true }).fill("Marigold Components Pvt Ltd");
-  await page.getByRole("button", { name: "Save changes" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Review saved." })).toHaveCount(1);
+  await page.getByRole("button", { name: "Review changes" }).click();
+  await expect(page.getByRole("heading", { name: "Review changes" })).toBeFocused();
+  await page.getByRole("button", { name: "Back", exact: true }).click();
   const correction = (await record.get()).get("correction.id");
   const intake = `${path}/intake?correction=${correction}`;
   const stale = await page.request.patch(intake, { headers: guest.headers, data: { version: 0, edits: {} } });
@@ -63,18 +70,34 @@ test("Vendor’s Desktop supports a same-case Pending to Approved correction", a
   }
 
   await page.reload();
+  await expect(replace).toBeVisible();
+  await page.getByRole("button", { name: "Other evidence and details" }).click();
   await expect(page.getByLabel("Legal name", { exact: true })).toHaveValue("Marigold Components Pvt Ltd");
-  const replace = page.getByRole("button", { name: "Replace document: Cancelled cheque.pdf" });
+  await page.getByRole("button", { name: "Other evidence and details" }).click();
+  const uploadRoute = "**/intake?file=*";
+  const failUpload = async (route: import("@playwright/test").Route) => {
+    if (route.request().method() === "PUT")
+      await route.fulfill({ status: 400, json: { error: "Upload rejected. Try again." } });
+    else await route.continue();
+  };
+  await page.route(uploadRoute, failUpload);
   await replace.click();
   await desktop.getByRole("button", { name: "Vendor 3" }).click();
   await desktop.getByRole("radio", { name: "Bank letter for Vendor 3.pdf" }).check();
   await desktop.getByRole("button", { name: "Use selected files" }).click();
   await expect(desktop).toBeHidden();
+  const retry = page.getByRole("button", { name: "Retry Bank letter for Vendor 3.pdf" });
+  await expect(retry).toBeVisible();
+  await expect(replace).toBeVisible();
+  await page.unroute(uploadRoute, failUpload);
+  await retry.click();
   await expect(page.getByRole("button", { name: "Replace document: Bank letter for Vendor 3.pdf" })).toBeEnabled();
   const staleUpload = await page.request.post(intake, { headers: guest.headers, data: { action: "finalize", id: abandoned.id } });
   expect(staleUpload.status()).toBe(409);
 
   await page.route("**/recover", (route) => route.fulfill({ status: 200, json: { state: "active" } }));
+  await page.getByRole("button", { name: "Review changes" }).click();
+  await expect(page.getByRole("list", { name: "Changed items" })).toContainText("Bank letter for Vendor 3.pdf");
   const submitted = page.waitForRequest((request) => request.url().endsWith("/submit"));
   await page.getByRole("button", { name: "Resubmit" }).click();
   const data = (await submitted).postDataJSON();
@@ -104,7 +127,7 @@ test("Vendor’s Desktop supports a same-case Pending to Approved correction", a
   await page.goto("/vendor");
   await page.getByRole("button", { name: "Start application" }).click();
   await expect(page).not.toHaveURL(new RegExp(`${caseId}$`));
-  await expect(page.getByRole("heading", { name: "Application evidence" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Upload documents" })).toBeVisible();
 });
 
 test("a field-only correction keeps the exact evidence while creating a new decision", async ({ page }) => {
@@ -120,7 +143,8 @@ test("a field-only correction keeps the exact evidence while creating a new deci
   await desktop.getByRole("button", { name: "Vendor 1" }).click();
   for (const checkbox of await desktop.getByRole("checkbox").all()) await checkbox.check();
   await desktop.getByRole("button", { name: "Use selected files" }).click();
-  await expect(upload).toHaveAttribute("aria-disabled", "false");
+  await page.getByRole("button", { name: "Review details" }).click();
+  await page.getByRole("button", { name: "Edit tax details" }).click();
   const gstin = page.getByLabel("GSTIN", { exact: true });
   await gstin.fill("29AABCM1234F1ZT");
   await page.getByRole("button", { name: "Submit for review" }).click();
@@ -130,6 +154,7 @@ test("a field-only correction keeps the exact evidence while creating a new deci
   await page.getByRole("button", { name: "Correct details" }).click();
   await expect(gstin).toHaveValue("29AABCM1234F1ZT");
   await gstin.fill("27AABCM1234F1ZX");
+  await page.getByRole("button", { name: "Review changes" }).click();
   await page.getByRole("button", { name: "Resubmit" }).click();
   await expect(page.getByText("Approved", { exact: true })).toBeVisible();
   const currentId = (await record.get()).get("currentRevisionId");
