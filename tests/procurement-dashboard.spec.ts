@@ -100,7 +100,12 @@ test("the phone filter sheet uses the same status filter and restores focus", as
   await sheet.getByRole("button", { name: "Done" }).click();
   await expect(sheet).toBeHidden();
   await expect(trigger).toBeFocused();
-  await expect(page.getByRole("row", { name: /Marigold Components/ })).toBeVisible();
+  const row = page.getByRole("row", { name: /Marigold Components/ });
+  const badge = row.getByText("Pending", { exact: true });
+  await expect(badge).toHaveCSS("white-space", "nowrap");
+  const bounds = (await page.getByRole("region", { name: "Case results" }).boundingBox())!;
+  const statusBounds = (await badge.boundingBox())!;
+  expect(statusBounds.x + statusBounds.width).toBeLessThanOrEqual(bounds.x + bounds.width);
   await expect(page.getByRole("row", { name: /Blue Iris Trading/ })).toHaveCount(0);
 });
 
