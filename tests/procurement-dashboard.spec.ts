@@ -27,7 +27,7 @@ test("procurement filters owned cases and reflects a new decision while the list
     if (new URL(request.url()).pathname.startsWith("/api/") && request.method() !== "GET") mutations.push(request.url());
   });
   const search = page.getByRole("searchbox", { name: "Search cases" });
-  const status = page.getByLabel("Status", { exact: true });
+  const status = page.getByRole("combobox", { name: "Status", exact: true });
   await expect(search).toBeVisible();
   await expect(page.getByRole("row", { name: /Marigold Components/ })).toBeVisible();
   await expect(page.getByRole("row", { name: /Blue Iris Trading/ })).toBeVisible();
@@ -57,7 +57,8 @@ test("procurement filters owned cases and reflects a new decision while the list
   await expect(row.getByText("Approved", { exact: true })).toBeVisible();
   await expect(search).toHaveValue("mArIgOlD");
   await row.getByRole("link", { name: "Open case" }).click();
-  await expect(page.getByText("Approved", { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/procurement/cases/${pending.record.id}$`));
+  await expect(page.getByRole("status").filter({ hasText: /^Approved$/ })).toBeVisible();
   await page.getByLabel("Revision history").selectOption(pending.run.id);
   await expect(page.getByText("Pending", { exact: true })).toBeVisible();
   await expect(page.getByText("Marigold Components finding", { exact: true })).toBeVisible();

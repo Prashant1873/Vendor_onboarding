@@ -45,7 +45,10 @@ export function ProcurementCases({ cases }: { cases: ProcurementCase[] }) {
               <tr key={row.id}>
                 <th scope="row">{row.supplier ?? "Supplier unavailable"}</th>
                 <td>{row.id}</td>
-                <td>{row.decision ?? (row.stage ? "Processing" : "Awaiting review")}{row.decision && row.stage && <p>New revision processing</p>}</td>
+                <td>
+                  <span>{row.decision ?? (row.stage ? "Processing" : "Awaiting review")}</span>
+                  {row.decision && row.stage && <p>New revision processing</p>}
+                </td>
                 <td>{row.reason ?? "Decision pending"}</td>
                 <td>{row.revisionId ?? "Unavailable"}</td>
                 <td>{row.lastRunAt ? <time dateTime={new Date(row.lastRunAt).toISOString()}>{new Date(row.lastRunAt).toLocaleString()}</time> : "Unavailable"}</td>
