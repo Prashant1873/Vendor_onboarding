@@ -1,6 +1,6 @@
 # PS-2 Vendor Onboarding
 
-Phase 1 gives each browser a private Firebase guest identity. Open the Vendor Portal to start or continue a draft. Procurement can inspect that browser’s case through its case link. Its landing page lists a submitted case once one exists. Phase 2 adds document intake.
+Each browser gets a private Firebase guest identity. Open the Vendor Portal to start or continue a draft, choose synthetic documents through **Upload Document**, review the extracted details, and select **Submit for review**. Procurement can inspect the saved case and recovery history through its case link. Evidence processing shows the saved revision, original page sources, and recovery attempts. Business decisions are delivered in Phase 3.
 
 ## Local development
 
@@ -37,4 +37,21 @@ docker run --rm -p 127.0.0.1:8087:8087 -e PORT=8087 -e PS2_FIREBASE_PROJECT_ID=p
 ```
 
 With the image running, request `http://127.0.0.1:8087/vendor` and `/api/vendor/draft`. Expected statuses are 200 and 401 respectively. To exercise a local production build with the same non-secret build settings, run `node scripts/standalone-smoke.mjs`.
+
+## Phase 2 evidence smoke
+
+The build stages PDF.js and Tesseract assets on the app origin. The portal accepts PDF, PNG, JPEG, and WebP with up to 10 MiB per file, 12 files, and 20 pages per draft. Browser OCR marks pages unreadable when fewer than 12 letters or numbers are recognised or overall confidence is below 35. Cloud Storage finalization checks the object’s size, MIME signature, and generation before showing it as uploaded.
+
+For cloud mode, give the runtime identity `roles/storage.objectCreator` and `roles/storage.objectViewer` on the private evidence bucket and permission to sign as itself. Configure CORS for the exact application origin, `PUT`, and `Content-Type`, `x-goog-if-generation-match`, and `x-goog-content-length-range`. Enable the Document AI and Vertex AI APIs, grant the runtime identity `roles/documentai.apiUser` and `roles/aiplatform.user`, and set `PS2_DOCUMENT_AI_PROCESSOR_VERSION`, `PS2_GEMINI_MODEL=gemini-3.5-flash-lite`, and `PS2_GEMINI_LOCATION=global`. The runtime uses Application Default Credentials. [Cloud Storage CORS](https://docs.cloud.google.com/storage/docs/cross-origin) · [Document AI processor versions](https://docs.cloud.google.com/document-ai/docs/manage-processor-versions) · [Gemini 3.5 Flash-Lite](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/3-5-flash-lite)
+
+To repeat the isolated live checks, set `PS2_SMOKE_PROJECT`, `PS2_SMOKE_BUCKET`, and `PS2_SMOKE_SERVICE_ACCOUNT` to the demo resources. Set the provider variables above and use an authenticated Cloud SDK account allowed to impersonate the runtime identity and clean up its synthetic smoke object. The Chromium preflight origin defaults to `http://127.0.0.1:3210`. Override it with `PS2_TEST_ORIGIN` and configure the bucket to match.
+
+```powershell
+$env:PS2_SMOKE_ACCESS_TOKEN = (gcloud auth print-access-token).Trim()
+try {
+  node scripts/smoke-phase2-cloud.mjs
+} finally {
+  Remove-Item Env:PS2_SMOKE_ACCESS_TOKEN
+}
+```
 

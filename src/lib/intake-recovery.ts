@@ -1,0 +1,361 @@
+import { deriveReview } from "./evidence-fields";
+import { getFirebaseServices } from "./firebase-server";
+import {
+  fields,
+  maxFileBytes,
+  maxPageText,
+  normalizeField,
+  sameFieldValue,
+  type Candidate,
+  type IntakeField,
+  type PageTranscript,
+} from "./intake-model";
+import { isObject } from "./intake-server";
+import {
+  cloudRecoveryProviders,
+  RecoveryTimeout,
+  type ModelInput,
+  type ModelReply,
+  type RecoveryProviders,
+} from "./recovery-providers";
+import {
+  attemptId,
+  beginRecovery,
+  claimAttempt,
+  finishAttempt,
+  releaseRecovery,
+  scopedPage,
+  toPageFile,
+  type ActiveRecovery,
+  type Target,
+} from "./recovery-store";
+
+const ocrReason = "Browser text reading could not resolve this evidence page.";
+const modelReason =
+  "An applicable field remains unresolved on this unfamiliar readable layout.";
+const maxWorkTime = 80_000;
+
+const allowedLabels: Record<IntakeField, RegExp> = {
+  entityType: /^(entity|business|organisation|organization) type$/i,
+  legalName:
+    /^(legal name|company name|name of company|proprietor name|name of applicant)$/i,
+  tradeName: /^(trade name|name of enterprise|establishment name)$/i,
+  pan: /^(pan|permanent account number)$/i,
+  cin: /^(cin|company registration number|corporate identity number)$/i,
+  gstRegistered: /^gst registration status$/i,
+  gstin: /^(gstin|gst registration number)$/i,
+  holder:
+    /^(account title|holder name|account holder(?: name)?|name on account|beneficiary name)$/i,
+  accountNumber: /^(account (number|no\.?)|a\/c (number|no\.?))$/i,
+  ifsc: /^ifsc( code)?$/i,
+};
+
+export function groundedCandidate(
+  output: unknown,
+  target: Target,
+  input: ModelInput,
+): Candidate | undefined {
+  if (
+    !isObject(output) ||
+    output.action !== "candidate" ||
+    typeof output.field !== "string" ||
+    !input.fields.includes(output.field as IntakeField) ||
+    typeof output.value !== "string" ||
+    !output.value.trim() ||
+    output.value.length > 160 ||
+    typeof output.excerpt !== "string" ||
+    output.excerpt.length > 260
+  )
+    return undefined;
+  const field = output.field as IntakeField;
+  const excerpt = output.excerpt;
+  if (!input.text.split(/\r?\n/).some((line) => line.trim() === excerpt))
+    return undefined;
+  const match = /^([^:–]+)\s*[:–]\s*(.*)$/.exec(excerpt);
+  if (
+    !match ||
+    !allowedLabels[field].test(match[1].trim()) ||
+    !sameFieldValue(field, match[2], output.value)
+  )
+    return undefined;
+  return {
+    field,
+    value: normalizeField(field, output.value),
+    source: {
+      fileId: target.file.id,
+      name: target.file.name,
+      generation: target.file.generation,
+      page: target.page,
+      method: "gemini",
+      excerpt,
+    },
+  };
+}
+
+function usableUsage(reply: ModelReply, count: number) {
+  const input = reply.inputTokens;
+  const generated = reply.generatedTokens;
+  const total = reply.totalTokens;
+  if (
+    input === undefined ||
+    generated === undefined ||
+    total === undefined ||
+    ![input, generated, total].every(
+      (value) => Number.isSafeInteger(value) && value >= 0,
+    )
+  )
+    return undefined;
+  return {
+    input,
+    generated,
+    total,
+    valid:
+      input > 0 &&
+      input <= count &&
+      generated <= 500 &&
+      total === input + generated &&
+      total <= 3000,
+  };
+}
+
+async function runOcr(
+  active: ActiveRecovery,
+  target: Target,
+  providers: RecoveryProviders,
+) {
+  const claim = await claimAttempt(active, "document-ai", target, ocrReason);
+  if (!claim) return;
+  if (!providers.ocr) {
+    await finishAttempt(active, claim, { state: "unavailable" });
+    return;
+  }
+  try {
+    const { path, transcript } = await scopedPage(active, target);
+    if (
+      transcript.readable ||
+      target.file.bytes < 1 ||
+      target.file.bytes > maxFileBytes
+    )
+      throw Error("Evidence is ineligible for OCR");
+    const storageFile = getFirebaseServices().bucket.file(path, {
+      generation: target.file.generation,
+    });
+    const [bytes] = await storageFile.download();
+    if (bytes.length !== target.file.bytes)
+      throw Error("The stored evidence size changed");
+    await scopedPage(active, target);
+    const text = (
+      await providers.ocr({
+        bytes,
+        contentType: target.file.contentType,
+        page: target.page,
+      })
+    )
+      .trim()
+      .slice(0, maxPageText);
+    const page: PageTranscript = {
+      page: target.page,
+      text,
+      method: "document-ai",
+      readable: (text.match(/[\p{L}\p{N}]/gu)?.length ?? 0) >= 12,
+    };
+    const candidates = deriveReview(
+      [toPageFile(target.file, page)],
+      {},
+      0,
+    ).candidates;
+    await finishAttempt(active, claim, {
+      state: candidates.length ? "recovered" : "unresolved",
+      recoveredPage: page,
+      candidates,
+    });
+  } catch (error) {
+    await finishAttempt(active, claim, {
+      state: error instanceof RecoveryTimeout ? "timeout" : "failed",
+    });
+  }
+}
+
+async function runModel(
+  active: ActiveRecovery,
+  target: Target,
+  eligibleOcr: Target[],
+  allowedFields: IntakeField[],
+  providers: RecoveryProviders,
+) {
+  const model = providers.model;
+  if (!model || active.completed.has(attemptId("gemini", target))) return;
+  const { transcript } = await scopedPage(active, target);
+  if (!transcript.readable) return;
+  const input: ModelInput = {
+    text: transcript.text.slice(0, 4800),
+    fields: allowedFields,
+    eligibleOcr: eligibleOcr
+      .filter((page) => !active.completed.has(attemptId("document-ai", page)))
+      .map((page) => ({ fileId: page.file.id, page: page.page })),
+  };
+  const countAttempt = await claimAttempt(
+    active,
+    "gemini-count",
+    target,
+    modelReason,
+  );
+  if (!countAttempt) return;
+  let count: number;
+  try {
+    count = await model.count(input);
+    const countValid =
+      Number.isSafeInteger(count) && count > 0 && count <= 2500;
+    await finishAttempt(active, countAttempt, {
+      state: countValid ? "recovered" : "budget-stopped",
+      usage: countValid
+        ? { input: count, generated: 0, total: count }
+        : { unknown: true },
+    });
+    if (!countValid) return;
+  } catch (error) {
+    await finishAttempt(active, countAttempt, {
+      state: error instanceof RecoveryTimeout ? "timeout" : "failed",
+      usage: { unknown: true },
+    });
+    return;
+  }
+  const generation = await claimAttempt(
+    active,
+    "gemini",
+    target,
+    modelReason,
+    count,
+  );
+  if (!generation) return;
+  let suggested: Target | undefined;
+  try {
+    const reply = await model.generate(input);
+    const usage = usableUsage(reply, count);
+    if (!usage?.valid) {
+      await finishAttempt(active, generation, {
+        state: "budget-stopped",
+        usage: usage
+          ? {
+              input: usage.input,
+              generated: usage.generated,
+              total: usage.total,
+            }
+          : { unknown: true },
+      });
+      return;
+    }
+    const candidate = groundedCandidate(reply.output, target, input);
+    const output = reply.output;
+    if (
+      isObject(output) &&
+      output.action === "ocr" &&
+      input.eligibleOcr.some(
+        (page) => page.fileId === output.fileId && page.page === output.page,
+      )
+    ) {
+      suggested = eligibleOcr.find(
+        (page) => page.file.id === output.fileId && page.page === output.page,
+      );
+    }
+    await finishAttempt(active, generation, {
+      state: candidate ? "recovered" : "unresolved",
+      candidates: candidate ? [candidate] : [],
+      usage: {
+        input: usage.input,
+        generated: usage.generated,
+        total: usage.total,
+      },
+    });
+  } catch (error) {
+    await finishAttempt(active, generation, {
+      state: error instanceof RecoveryTimeout ? "timeout" : "failed",
+      usage: { unknown: true },
+    });
+  }
+  if (suggested) await runOcr(active, suggested, providers);
+}
+
+export async function processIntakeRun(
+  uid: string,
+  caseId: string,
+  runId: string,
+  injected?: RecoveryProviders,
+) {
+  const active = await beginRecovery(uid, caseId, runId);
+  if (active.kind !== "claimed") return active.kind;
+  const { mode, projectId } = getFirebaseServices();
+  const providers =
+    mode === "local" ? (injected ?? {}) : cloudRecoveryProviders(projectId);
+  const { revision } = active;
+  const fieldsToResolve = new Set<IntakeField>(
+    revision.issues.flatMap((issue) => (issue.field ? [issue.field] : [])),
+  );
+  const hasGap =
+    fieldsToResolve.size > 0 ||
+    revision.issues.some((issue) => issue.kind === "missing-attachment");
+  const pages = revision.files.flatMap((file) =>
+    file.pages.map((page) => ({ file, ...page })),
+  );
+  const unreadable = hasGap ? pages.filter((page) => !page.readable) : [];
+  const unfamiliar = hasGap
+    ? pages.filter(
+        (page) =>
+          page.readable &&
+          revision.issues.some(
+            (issue) =>
+              issue.kind === "unfamiliar" &&
+              issue.fileId === page.file.id &&
+              issue.page === page.page,
+          ),
+      )
+    : [];
+  const resolved = new Set<IntakeField>();
+  const updateResolved = () => {
+    for (const attempt of active.completed.values()) {
+      for (const candidate of (attempt.candidates ?? []) as Candidate[])
+        resolved.add(candidate.field);
+    }
+  };
+  let complete = true;
+  try {
+    // Try one page from an unfamiliar layout first so a bounded OCR suggestion
+    // can use the same gate as deterministic recovery.
+    updateResolved();
+    for (const page of unfamiliar) {
+      if (Date.now() - active.began >= maxWorkTime) {
+        complete = false;
+        break;
+      }
+      const specific = revision.issues.find(
+        (issue) =>
+          issue.kind === "unfamiliar" &&
+          issue.fileId === page.file.id &&
+          issue.page === page.page,
+      )?.field;
+      const allowed = (Object.keys(fields) as IntakeField[]).filter(
+        (field) =>
+          (!specific || field === specific) &&
+          fieldsToResolve.has(field) &&
+          !resolved.has(field),
+      );
+      if (allowed.length)
+        await runModel(active, page, unreadable, allowed, providers);
+      updateResolved();
+    }
+    for (const page of unreadable) {
+      if (active.completed.has(attemptId("document-ai", page))) continue;
+      if (Date.now() - active.began >= maxWorkTime) {
+        complete = false;
+        break;
+      }
+      await runOcr(active, page, providers);
+    }
+  } catch (error) {
+    complete = false;
+    throw error;
+  } finally {
+    await releaseRecovery(active, complete);
+  }
+  return complete ? "complete" : "active";
+}

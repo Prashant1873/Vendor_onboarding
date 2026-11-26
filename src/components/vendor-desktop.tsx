@@ -1,0 +1,132 @@
+"use client";
+
+import * as Dialog from "@radix-ui/react-dialog";
+import { useState } from "react";
+import { evidenceTypes } from "@/lib/intake-model";
+import { sampleFolders, samplePdf } from "@/lib/sample-evidence";
+import { Action } from "./ui";
+
+export function VendorDesktop({
+  addFiles,
+  disabled,
+}: {
+  addFiles: (files: File[]) => void;
+  disabled: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [folder, setFolder] = useState<number>();
+  const [selected, setSelected] = useState<number[]>([]);
+  const entries = folder === undefined ? undefined : sampleFolders[folder];
+
+  function changeOpen(value: boolean) {
+    setOpen(value);
+    if (!value) {
+      setFolder(undefined);
+      setSelected([]);
+    }
+  }
+
+  function choose(files: File[]) {
+    if (!files.length) return;
+    changeOpen(false);
+    addFiles(files);
+  }
+
+  return (
+    <Dialog.Root open={open} onOpenChange={changeOpen}>
+      <Dialog.Trigger asChild>
+        <Action
+          aria-disabled={disabled}
+          onClick={(event) => {
+            if (disabled) event.preventDefault();
+          }}
+        >
+          Upload Document
+        </Action>
+      </Dialog.Trigger>
+      <Dialog.Portal>
+        <Dialog.Overlay className="intake-overlay" />
+        <Dialog.Content className="intake-dialog">
+          <header className="intake-heading">
+            <Dialog.Title>Vendor’s Desktop</Dialog.Title>
+            <Dialog.Close asChild>
+              <Action secondary aria-label="Close Vendor’s Desktop">
+                Close
+              </Action>
+            </Dialog.Close>
+          </header>
+          <Dialog.Description>
+            Choose fictional evidence from a vendor folder or add your own demo
+            files.
+          </Dialog.Description>
+          {entries ? (
+            <>
+              <Action
+                secondary
+                onClick={() => {
+                  setFolder(undefined);
+                  setSelected([]);
+                }}
+              >
+                Back to folders
+              </Action>
+              <fieldset className="intake-file-picker">
+                <legend>Vendor {(folder ?? 0) + 1}</legend>
+                {entries.map((entry, index) => (
+                  <label key={entry.name}>
+                    <input
+                      type="checkbox"
+                      checked={selected.includes(index)}
+                      onChange={(event) =>
+                        setSelected(
+                          event.target.checked
+                            ? [...selected, index]
+                            : selected.filter((item) => item !== index),
+                        )
+                      }
+                    />{" "}
+                    {entry.name}
+                  </label>
+                ))}
+              </fieldset>
+              <Action
+                disabled={!selected.length}
+                onClick={() =>
+                  choose(
+                    selected.map(
+                      (index) =>
+                        new File(
+                          [samplePdf(entries[index].lines)],
+                          entries[index].name,
+                          { type: "application/pdf" },
+                        ),
+                    ),
+                  )
+                }
+              >
+                Use selected files
+              </Action>
+            </>
+          ) : (
+            <div className="intake-folders" aria-label="Vendor folders">
+              {sampleFolders.map((_, index) => (
+                <Action key={index} secondary onClick={() => setFolder(index)}>
+                  Vendor {index + 1}
+                </Action>
+              ))}
+            </div>
+          )}
+          <label className="intake-local-file">
+            Choose files from this device
+            <input
+              type="file"
+              accept={evidenceTypes.join(",")}
+              multiple
+              onChange={(event) => choose(Array.from(event.target.files ?? []))}
+            />
+          </label>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}

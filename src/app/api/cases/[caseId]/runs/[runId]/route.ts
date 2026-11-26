@@ -1,6 +1,5 @@
-import { requireOwnedRun } from "@/lib/case-access";
+import { loadIntakeRun } from "@/lib/intake-revision";
 import {
-  getFirebaseServices,
   privateJson,
   withGuest,
 } from "@/lib/firebase-server";
@@ -11,12 +10,6 @@ export function GET(
 ) {
   return withGuest(request, async (uid) => {
     const params = await context.params;
-    const record = await requireOwnedRun(
-      getFirebaseServices().db,
-      uid,
-      params.caseId,
-      params.runId,
-    );
-    return privateJson({ run: record });
+    return privateJson(await loadIntakeRun(uid, params.caseId, params.runId));
   });
 }

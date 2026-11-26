@@ -1,0 +1,224 @@
+import {
+  fields,
+  normalizeField,
+  sameFieldValue,
+  type Candidate,
+  type IntakeField,
+  type IntakeFile,
+  type IntakeReview,
+  type IntakeValues,
+} from "./intake-model";
+
+const documentLabels = {
+  pan: /\b(?:permanent account number|pan card|pan allotment)\b/i,
+  company: /\b(?:certificate of incorporation|corporate identity number)\b/i,
+  gst: /\b(?:gst reg[- ]?06|goods and services tax registration|gst registration certificate)\b/i,
+  trade:
+    /\b(?:udyam registration|shop and establishment|trade licen[cs]e|proprietorship declaration)\b/i,
+  bank: /\b(?:bank (?:letter|certificate|account confirmation)|cancelled cheque|canceled cheque)\b/i,
+};
+type DocumentKind = keyof typeof documentLabels;
+
+const fieldLabels: Record<
+  DocumentKind,
+  Partial<Record<IntakeField, string>>
+> = {
+  pan: {
+    pan: "PAN|Permanent Account Number",
+    legalName: "Name|Legal Name|Name of Applicant",
+  },
+  company: {
+    legalName: "Name of Company|Company Name|Legal Name",
+    cin: "CIN|Corporate Identity Number",
+  },
+  gst: {
+    gstin: "GSTIN|Registration Number",
+    legalName: "Legal Name",
+    tradeName: "Trade Name",
+  },
+  trade: {
+    tradeName: "Trade Name|Name of Enterprise|Establishment Name",
+    legalName: "Proprietor Name|Legal Name",
+  },
+  bank: {
+    holder: "Account Holder(?: Name)?|Beneficiary Name",
+    accountNumber: "Account (?:Number|No\\.?)|A/C (?:Number|No\\.?)",
+    ifsc: "IFSC(?: Code)?",
+  },
+};
+
+function classify(text: string) {
+  return (Object.keys(documentLabels) as DocumentKind[]).find((kind) =>
+    documentLabels[kind].test(text),
+  );
+}
+
+export function deriveReview(
+  files: IntakeFile[],
+  edits: IntakeValues,
+  version: number,
+): IntakeReview {
+  const candidates: Candidate[] = [];
+  const issues: IntakeReview["issues"] = [];
+  const kinds = new Set<DocumentKind>();
+  let individual = false;
+  for (const file of files) {
+    const documentKind = classify(
+      file.pages.map((page) => page.text).join("\n"),
+    );
+    for (const page of file.pages) {
+      if (!page.readable) {
+        issues.push({
+          kind: "unreadable",
+          fileId: file.id,
+          page: page.page,
+          message: `${file.name}, page ${page.page}, could not be read. Provide a clearer copy if needed.`,
+        });
+        continue;
+      }
+      const kind = classify(page.text) ?? documentKind;
+      if (!kind) {
+        issues.push({
+          kind: "unfamiliar",
+          fileId: file.id,
+          page: page.page,
+          message: `The layout of ${file.name}, page ${page.page}, is unfamiliar.`,
+        });
+        continue;
+      }
+      kinds.add(kind);
+      if (
+        kind === "bank" &&
+        /^\s*(?:Account Title|Name on Account)\s*:/im.test(page.text)
+      ) {
+        issues.push({
+          kind: "unfamiliar",
+          field: "holder",
+          fileId: file.id,
+          page: page.page,
+          message: `${file.name}, page ${page.page}, uses an unfamiliar bank field label.`,
+        });
+      }
+      individual ||=
+        kind === "trade" ||
+        (kind === "pan" &&
+          /^\s*(?:Entity Type|Status)\s*:\s*(?:Individual|Sole Proprietor)\s*$/im.test(
+            page.text,
+          ));
+      for (const [key, labels] of Object.entries(fieldLabels[kind])) {
+        const field = key as IntakeField;
+        const pattern = new RegExp(
+          `^\\s*(?:${labels})[ \\t]*[:–-][ \\t]*([^\\r\\n]{1,160})`,
+          "gim",
+        );
+        for (const match of Array.from(page.text.matchAll(pattern)).slice(
+          0,
+          4,
+        )) {
+          const value = normalizeField(field, match[1]);
+          if (!value) continue;
+          candidates.push({
+            field,
+            value,
+            source: {
+              fileId: file.id,
+              name: file.name,
+              generation: file.generation,
+              page: page.page,
+              method: page.method,
+              excerpt: match[0].trim(),
+            },
+          });
+        }
+      }
+    }
+  }
+
+  const values: IntakeValues = {};
+  if (kinds.has("company") && !individual) values.entityType = "company";
+  if (!kinds.has("company") && individual) values.entityType = "proprietor";
+  if (kinds.has("gst")) values.gstRegistered = "yes";
+  for (const field of Object.keys(fields) as IntakeField[]) {
+    const options = candidates.filter((candidate) => candidate.field === field);
+    if (!options.length) continue;
+    if (
+      options.every((option) =>
+        sameFieldValue(field, option.value, options[0].value),
+      )
+    )
+      values[field] = options[0].value;
+    else if (!edits[field])
+      issues.push({
+        kind: "conflicting",
+        field,
+        message: `Confirm ${fields[field].toLowerCase()}. The documents show different values.`,
+      });
+  }
+  Object.assign(values, edits);
+
+  const required = [
+    {
+      kind: "pan",
+      label: "PAN card or allotment letter",
+      present: kinds.has("pan"),
+    },
+    {
+      kind: "bank",
+      label: "Cancelled cheque or bank letter",
+      present: kinds.has("bank"),
+    },
+  ];
+  if (values.entityType === "company")
+    required.push({
+      kind: "company",
+      label: "Certificate of incorporation",
+      present: kinds.has("company"),
+    });
+  if (values.gstRegistered === "yes")
+    required.push({
+      kind: "gst",
+      label: "GST REG-06 certificate",
+      present: kinds.has("gst"),
+    });
+  if (
+    values.entityType === "proprietor" &&
+    values.tradeName &&
+    !sameFieldValue("legalName", values.tradeName, values.legalName ?? "")
+  ) {
+    required.push({
+      kind: "trade",
+      label: "Supporting trade-name evidence",
+      present: kinds.has("trade") || kinds.has("gst"),
+    });
+  }
+  for (const evidence of required.filter((item) => !item.present)) {
+    issues.push({
+      kind: "missing-attachment",
+      message: `Provide ${evidence.label.toLowerCase()}.`,
+    });
+  }
+  const needed: IntakeField[] = [
+    "legalName",
+    "pan",
+    "holder",
+    "accountNumber",
+    "ifsc",
+    "entityType",
+    "gstRegistered",
+  ];
+  if (values.entityType === "company") needed.push("cin");
+  if (values.gstRegistered === "yes") needed.push("gstin");
+  for (const field of needed) {
+    if (!values[field] && !issues.some((issue) => issue.field === field)) {
+      issues.push({
+        kind: "missing-field",
+        field,
+        message:
+          field === "holder" && kinds.has("bank")
+            ? "The bank evidence does not show the account holder. Provide a bank letter that names the holder."
+            : `Confirm ${fields[field].toLowerCase()} or provide supporting evidence.`,
+      });
+    }
+  }
+  return { version, files, edits, values, candidates, issues, required };
+}

@@ -280,6 +280,84 @@ dd {
 .document-stack[data-live="true"] img {
   visibility: hidden;
 }
+.intake {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  padding-top: 24px;
+  border-top: 1px solid var(--divider);
+}
+.intake > .action { justify-self: start; }
+.intake-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: rgb(4 9 18 / 78%);
+}
+.intake-dialog {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 21;
+  transform: translate(-50%, -50%);
+  width: min(520px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  padding: clamp(16px, 4vw, 28px);
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+  color: var(--text);
+  background: var(--surface-raised);
+  border: 1px solid var(--control-border);
+  border-radius: 12px;
+  box-shadow: 0 16px 46px rgb(0 0 0 / 36%);
+}
+.intake-heading, .intake-row, .intake-actions, .intake-folders {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.intake-heading, .intake-row { width: 100%; justify-content: space-between; }
+.intake-block, .intake-file-picker, .intake-local-file, .intake-field {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.intake-block { gap: 12px; }
+.intake-file-picker, .intake-local-file { width: 100%; }
+.intake-file-picker label {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.intake-file-picker input { accent-color: var(--accent); }
+.intake-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  align-items: start;
+}
+.intake-grid input, .intake-grid select, .intake-local-file input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--control-border);
+  background: var(--field);
+  border-radius: 6px;
+  color: var(--text);
+  font: inherit;
+}
+.intake-local-file input::file-selector-button { margin-inline-end: 8px; }
+.intake-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.intake-list > li { padding: 8px 12px; border: 1px solid var(--divider); border-radius: 6px; }
+.intake-list summary, .intake-sources summary { cursor: pointer; padding-block: 9px; }
+.intake-sources ul { margin: 0; padding: 0 0 0 16px; }
+.intake-excerpt { white-space: pre-wrap; }
+.intake-metadata { font-size: 12px; color: var(--text-muted); }
+.intake-issues > li { border-inline-start-color: #ffd080; }
 @media (max-width: 1023px) {
   :root {
     --pad: 24px;

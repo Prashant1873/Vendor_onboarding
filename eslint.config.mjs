@@ -7,6 +7,6 @@ export default defineConfig([
   ...nextTypeScript,
   globalIgnores([
     ".next/**", ".firebase/**", "out/**", "build/**", "next-env.d.ts",
-    "playwright-report/**", "test-results/**", "graphify-out/**"
+    "playwright-report/**", "test-results/**", "graphify-out/**", "public/ocr/**"
   ]),
 ]);

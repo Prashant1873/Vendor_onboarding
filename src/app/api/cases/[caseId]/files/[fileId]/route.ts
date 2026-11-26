@@ -10,7 +10,8 @@ export const GET = createFileGetHandler({
     const { bucket, mode } = getFirebaseServices();
     return {
       mode,
-      download: async (path) => (await bucket.file(path).download())[0],
+      download: async (path, generation) =>
+        (await bucket.file(path, generation ? { generation } : {}).download())[0],
       sign: async (path, options) =>
         (await bucket.file(path).getSignedUrl(options))[0],
     };

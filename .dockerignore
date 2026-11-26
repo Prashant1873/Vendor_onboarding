@@ -8,5 +8,6 @@ graphify-out
 .planning
 test-results
 playwright-report
+public/ocr
 *.pdf
 

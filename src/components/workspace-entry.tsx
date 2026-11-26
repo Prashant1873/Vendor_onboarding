@@ -8,8 +8,14 @@ import {
   SessionExpiredError,
 } from "@/lib/guest-client";
 import { Action, Alert, WorkspaceShell } from "./ui";
+import { VendorIntake } from "./vendor-intake";
+import { IntakeRun } from "./intake-run";
 
-type CaseSummary = { id: string; status: "draft" | "submitted" };
+type CaseSummary = {
+  id: string;
+  status: "draft" | "submitted";
+  runId?: string;
+};
 type View =
   | { kind: "loading" | "unavailable" }
   | { kind: "error"; message: string }
@@ -125,6 +131,24 @@ export function WorkspaceEntry({
             <dt>Case ID</dt>
             <dd>{record.id}</dd>
           </dl>
+          {vendor && record.status === "draft" && (
+            <VendorIntake
+              key={record.id}
+              caseId={record.id}
+              submitted={() => {
+                setView({ kind: "loading" });
+                retry((value) => value + 1);
+              }}
+            />
+          )}
+          {record.runId && (
+            <IntakeRun
+              key={record.runId}
+              caseId={record.id}
+              runId={record.runId}
+              vendor={vendor}
+            />
+          )}
           {vendor && (
             <Action secondary asChild>
               <Link href={"/procurement/cases/" + record.id}>

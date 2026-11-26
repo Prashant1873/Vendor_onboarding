@@ -20,7 +20,8 @@ export async function requireOwnedCase(
     !["draft", "submitted"].includes(status)
   )
     throw new CaseUnavailableError();
-  return { id: record.id, status: status as "draft" | "submitted" };
+  const runId = record.get("currentRunId");
+  return { id: record.id, status: status as "draft" | "submitted", ...(isRecordId(runId) ? { runId } : {}) };
 }
 export async function requireOwnedRun(
   db: Firestore,
@@ -38,7 +39,9 @@ export async function requireOwnedRun(
     typeof stage !== "string"
   )
     throw new CaseUnavailableError();
-  return { id: record.id, caseId, stage };
+  const revisionId = record.get("revisionId");
+  if (revisionId !== undefined && !isRecordId(revisionId)) throw new CaseUnavailableError();
+  return { id: record.id, caseId, stage, ...(isRecordId(revisionId) ? { revisionId } : {}) };
 }
 export async function requireOwnedFile(
   db: Firestore,
@@ -51,6 +54,8 @@ export async function requireOwnedFile(
   const path = "cases/" + caseId + "/files/" + fileId;
   const record = await db.doc(path).get();
   const contentType = record.get("contentType");
+  const state = record.get("state");
+  const generation = record.get("generation");
   const extensions: Record<string, string> = {
     "application/pdf": "pdf",
     "image/png": "png",
@@ -61,6 +66,7 @@ export async function requireOwnedFile(
     !record.exists ||
     record.get("caseId") !== caseId ||
     record.get("objectPath") !== path ||
+    (state !== undefined && (state !== "ready" || typeof generation !== "string" || !/^\d+$/.test(generation))) ||
     typeof contentType !== "string" ||
     !Object.hasOwn(extensions, contentType)
   )
@@ -69,5 +75,6 @@ export async function requireOwnedFile(
     objectPath: path,
     contentType,
     filename: fileId + "." + extensions[contentType],
+    ...(state === "ready" ? { generation: generation as string } : {}),
   };
 }

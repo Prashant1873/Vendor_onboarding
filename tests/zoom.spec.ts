@@ -61,6 +61,16 @@ test("both workspaces and unavailable-case recovery at 200% browser zoom", async
     await expect(
       page.getByRole("button", { name: "Start application" }),
     ).toBeVisible();
+    await page.getByRole("button", { name: "Start application" }).click();
+    const upload = page.getByRole("button", { name: "Upload Document" });
+    await expect(upload).toBeEnabled();
+    await upload.focus();
+    await page.keyboard.press("Enter");
+    const chooser = page.getByRole("dialog", { name: "Vendor’s Desktop" });
+    await expect(chooser).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(chooser).not.toBeVisible();
+    await expect(upload).toBeFocused();
     await page.getByRole("button", { name: "Workspace navigation" }).click();
     await page
       .getByRole("navigation")
