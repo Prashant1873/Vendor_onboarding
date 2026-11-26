@@ -14,11 +14,12 @@ import {
 import { Action, Alert } from "./ui";
 import { RunEvidence, type SelectedEvidence } from "./run-evidence";
 import type { RunEvent, RunEvidenceTarget } from "@/lib/run-events";
+import type { NoticeState } from "@/lib/notice-store";
 
 type Run = {
   run: { id: string; stage: string; revisionId?: string };
   decision?: Decision;
-  notice?: { reason: string; action?: string };
+  notice?: { reason: string; action?: string; state: NoticeState; canDispatch: boolean; nextAttemptAt?: number };
   events?: RunEvent[];
   revision?: {
     values: IntakeValues;
@@ -77,7 +78,21 @@ export function IntakeRun({
         if (signal.aborted) return;
         setData(result);
         setError(false);
-        if (result.decision || !result.run.revisionId || historical) return;
+        if (!result.run.revisionId || historical) return;
+        if (result.decision) {
+          const notice = result.notice;
+          if (!vendor || !notice?.canDispatch || !["queued", "retryable", "sending"].includes(notice.state)) return;
+          const delay = Math.min(10_000, Math.max(2500, (notice.nextAttemptAt ?? 0) - Date.now()));
+          if (!processing && Date.now() >= nextRequest && (notice.nextAttemptAt ?? 0) <= Date.now()) {
+            processing = guestFetch(`${path}/notice`, { method: "POST", signal });
+            void processing.catch(() => undefined).finally(() => {
+              processing = undefined;
+              nextRequest = Date.now() + 4000;
+            });
+          }
+          timer = setTimeout(refresh, delay);
+          return;
+        }
         if (vendor && !processing && Date.now() >= nextRequest) {
           processing = guestFetch(`${path}/recover`, {
             method: "POST",
@@ -198,6 +213,8 @@ export function IntakeRun({
               <p role="status"><strong>{decision.status}</strong></p>
               <p>{data.notice?.reason ?? primary?.reason}</p>
               {data.notice?.action || primary?.action ? <p>{data.notice?.action ?? primary?.action}</p> : null}
+              {data.notice?.state === "accepted" && <p>Accepted by email provider</p>}
+              {data.notice?.state === "failed" && <p>Email could not be sent. Your next action is shown above.</p>}
             </div>
           )}
           {!!eventRows?.length && <>

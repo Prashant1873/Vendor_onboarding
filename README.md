@@ -44,6 +44,12 @@ The build stages PDF.js and Tesseract assets on the app origin. The portal accep
 
 For cloud mode, give the runtime identity `roles/storage.objectCreator` and `roles/storage.objectViewer` on the private evidence bucket and permission to sign as itself. Configure CORS for the exact application origin, `PUT`, and `Content-Type`, `x-goog-if-generation-match`, and `x-goog-content-length-range`. Enable the Document AI and Vertex AI APIs, grant the runtime identity `roles/documentai.apiUser` and `roles/aiplatform.user`, and set `PS2_DOCUMENT_AI_PROCESSOR_VERSION`, `PS2_GEMINI_MODEL=gemini-3.5-flash-lite`, and `PS2_GEMINI_LOCATION=global`. The runtime uses Application Default Credentials. [Cloud Storage CORS](https://docs.cloud.google.com/storage/docs/cross-origin) · [Document AI processor versions](https://docs.cloud.google.com/document-ai/docs/manage-processor-versions) · [Gemini 3.5 Flash-Lite](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/3-5-flash-lite)
 
+### Controlled notice email
+
+Cloud mode sends eligible Pending and Rejected notices through Resend when all four server settings are configured. Mount `RESEND_API_KEY` from Secret Manager. Set `PS2_NOTICE_FROM` to the verified sender, `PS2_NOTICE_RECIPIENT` to the single authorized demo inbox, and `PS2_NOTICE_ORIGIN` to the application's HTTPS origin. Emulator mode uses injected providers for tests.
+
+The decision and in-app notice are saved before dispatch. The original browser can open the authenticated case link. Reopening a current vendor case resumes eligible retries after an interrupted request. Resend acceptance records a provider ID. Verify actual receipt separately in the controlled inbox. [Resend idempotency keys](https://resend.com/docs/dashboard/emails/idempotency-keys)
+
 To repeat the isolated live checks, set `PS2_SMOKE_PROJECT`, `PS2_SMOKE_BUCKET`, and `PS2_SMOKE_SERVICE_ACCOUNT` to the demo resources. Set the provider variables above and use an authenticated Cloud SDK account allowed to impersonate the runtime identity and clean up its synthetic smoke object. The Chromium preflight origin defaults to `http://127.0.0.1:3210`. Override it with `PS2_TEST_ORIGIN` and configure the bucket to match.
 
 ```powershell

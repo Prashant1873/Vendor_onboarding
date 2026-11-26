@@ -4,6 +4,8 @@ import { isRecordId, requireOwnedRun } from "./case-access";
 import type { Decision } from "./decision-model";
 import { decisionPolicy } from "./decision-store";
 import { eventTime, recoveryToolLabels, type RunEvent } from "./run-events";
+import { requireNoticeLeaseFree } from "./notice-store";
+import { resendTransport } from "./resend-notices";
 import { classifyEvidence, deriveReview } from "./evidence-fields";
 import { CaseUnavailableError, getFirebaseServices } from "./firebase-server";
 import {
@@ -103,6 +105,7 @@ export async function submitIntake(
         "The draft changed. Reload the latest version and review it before submitting.",
         409,
       );
+    if (reviewDraft.correction) await requireNoticeLeaseFree(tx, draft);
     const current = (await readyFiles(tx, ref, reviewDraft.correction?.files)).sort((first, second) =>
       first.id.localeCompare(second.id),
     );
@@ -216,7 +219,7 @@ export async function loadIntakeRun(
   caseId: string,
   runId: string,
 ) {
-  const { db } = getFirebaseServices();
+  const { db, mode } = getFirebaseServices();
   const run = await requireOwnedRun(db, uid, caseId, runId);
   if (!run.revisionId) return { run };
   const ref = caseRef(caseId);
@@ -236,7 +239,11 @@ export async function loadIntakeRun(
     events: projectEvents(storedRun, record.files, attempts.docs, skips.docs, decision),
     ...(decision ? { decision } : {}),
     ...(notice.get("caseId") === caseId && notice.get("revisionId") === run.revisionId && notice.get("runId") === run.id
-      ? { notice: { reason: notice.get("reason"), action: notice.get("action") } } : {}),
+      ? { notice: {
+        reason: notice.get("reason"), action: notice.get("action"), state: notice.get("state"),
+        canDispatch: mode === "cloud" && Boolean(resendTransport()),
+        nextAttemptAt: notice.get("nextAttemptAt") ?? notice.get("lease.expiresAt"),
+      } } : {}),
     revision: {
       values: record.values,
       edits: record.edits,
