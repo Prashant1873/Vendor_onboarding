@@ -12,6 +12,9 @@ export async function POST(
   try {
     const uid = await verifyGuest(request);
     const { caseId, runId } = await context.params;
+    // Evidence-ready runs can finish in history without starting more recovery.
+    if (await finalizeIntakeDecision(uid, caseId, runId))
+      return privateJson({ result: "complete" });
     const result = await processIntakeRun(uid, caseId, runId);
     if (result === "complete") await finalizeIntakeDecision(uid, caseId, runId);
     return privateJson({ result }, result === "active" ? 202 : 200);

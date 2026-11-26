@@ -43,13 +43,13 @@ export async function finalizeIntakeDecision(
     )
       throw new CaseUnavailableError();
 
+    if (current.get("stage") !== "evidence-ready") return null;
     const snapshot = await tx.get(
       record.collection("revisions").doc(revisionId),
     );
     if (snapshot.get("caseId") !== caseId) throw new CaseUnavailableError();
     const saved = current.get("decision") as Decision | undefined;
     if (saved) return saved;
-    if (current.get("stage") !== "evidence-ready") return null;
 
     const pinned = current.get("decisionPolicy") ?? decisionPolicy;
     if (
