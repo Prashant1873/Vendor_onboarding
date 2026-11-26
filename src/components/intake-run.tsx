@@ -118,6 +118,7 @@ export function IntakeRun({
   const decision = data?.decision;
   const primary = decision?.findings.find(({ id }) => id === decision.primaryFindingId);
   const recovered = attempts.flatMap((entry) => entry.candidates ?? []);
+  const candidates = [...(revision?.candidates ?? []), ...recovered];
   const resolved = new Set(recovered.map((item) => item.field));
   const remaining =
     revision?.issues.filter((issue) => {
@@ -235,17 +236,22 @@ export function IntakeRun({
                     <p>{finding.id === decision.primaryFindingId ? "Source of the decision" : finding.reason}</p>
                     {finding.sources.length > 0 && (
                       <ul className="intake-metadata">
-                        {finding.sources.map((source) => (
-                          <li key={JSON.stringify(source)}>
-                            {source.kind === "document" ? (
-                              <button type="button" className="run-source" onClick={() => selectEvidence(source)}>
-                                {source.name}, page {source.page}
-                              </button>
-                            ) : source.kind === "synthetic" ? source.label : (
-                              <span>{fields[source.field]} · Submitted{revision.values[source.field] ? `: ${revision.values[source.field]}` : ""}</span>
-                            )}
-                          </li>
-                        ))}
+                        {finding.sources.map((source) => {
+                          if (source.kind === "synthetic")
+                            return <li key={source.id}>{source.label}</li>;
+                          if (source.kind === "submitted")
+                            return <li key={source.field}>{fields[source.field]} · Submitted{revision.values[source.field] ? `: ${revision.values[source.field]}` : ""}</li>;
+                          const extracted = candidates.filter((candidate) =>
+                            candidate.source.fileId === source.fileId && candidate.source.generation === source.generation &&
+                            candidate.source.page === source.page && candidate.source.method === source.method &&
+                            finding.sources.some((entry) => entry.kind === "submitted" && entry.field === candidate.field));
+                          return <li key={JSON.stringify(source)}>
+                            <button type="button" className="run-source" onClick={() => selectEvidence(source)}>
+                              {source.name}, page {source.page}
+                            </button>
+                            {extracted.map((item, index) => <p key={`${item.field}-${index}`}>{fields[item.field]} · Extracted: {item.value}</p>)}
+                          </li>;
+                        })}
                       </ul>
                     )}
                   </li>
@@ -259,7 +265,7 @@ export function IntakeRun({
             <h3>Evidence</h3>
             {selection && data.run.revisionId && <RunEvidence
               key={`${selection.fileId}-${selection.generation}-${selection.page}`} caseId={caseId} runId={runId}
-              revisionId={data.run.revisionId} source={selection} candidates={[...revision.candidates, ...recovered]}
+              revisionId={data.run.revisionId} source={selection} candidates={candidates}
             />}
             <details className="intake-sources">
             <summary>Application values</summary>
@@ -293,7 +299,7 @@ export function IntakeRun({
                         onClick={() => selectEvidence({ fileId: file.id, generation: file.generation, page })}>Page {page}</button></span>
                     ))}
                   </p>
-                  {[...revision.candidates, ...recovered]
+                  {candidates
                     .filter((field) => field.source.fileId === file.id)
                     .map((item, index) => (
                       <details key={index}>

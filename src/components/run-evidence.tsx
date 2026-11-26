@@ -19,8 +19,8 @@ export function RunEvidence({ caseId, runId, revisionId, source, candidates }: {
   const params = new URLSearchParams({ run: runId, revision: revisionId, generation, page: String(pageNumber) });
   const path = `/api/cases/${caseId}/files/${fileId}?${params}`;
   useEffect(() => {
-    heading.current?.focus();
-  }, []);
+    if (source.fileId) heading.current?.focus();
+  }, [source]);
   useEffect(() => {
     const controller = new AbortController();
     let objectUrl: string | undefined;
@@ -60,7 +60,7 @@ export function RunEvidence({ caseId, runId, revisionId, source, candidates }: {
         </>
       ) : preview ? (
         <>
-          <iframe src={preview} className="run-document" title={`${name}, page ${pageNumber}`} />
+          <iframe src={preview} className="run-document" referrerPolicy="no-referrer" title={`${name}, page ${pageNumber}`} />
           <a href={preview} target="_blank" rel="noreferrer">Open source document</a>
         </>
       ) : <p role="status">Loading evidence…</p>}
