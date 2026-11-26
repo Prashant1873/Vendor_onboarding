@@ -1,5 +1,6 @@
 import type { Firestore } from "firebase-admin/firestore";
 import type { Decision, DecisionStatus } from "./decision-model";
+import type { IntakeRevision } from "./intake-revision";
 import { CaseUnavailableError } from "./firebase-server";
 export { CaseUnavailableError };
 export function isRecordId(id: unknown): id is string {
@@ -130,4 +131,25 @@ export async function requireOwnedFile(
     filename: fileId + "." + extensions[contentType],
     ...(state === "ready" ? { generation: generation as string } : {}),
   };
+}
+
+export async function requireRevisionFile(db: Firestore, uid: string, caseId: string, fileId: string, params: URLSearchParams) {
+  const runId = params.get("run");
+  const revisionId = params.get("revision");
+  const generation = params.get("generation");
+  const page = params.get("page");
+  if (!isRecordId(runId) || !isRecordId(revisionId) || !generation || !/^\d+$/.test(generation) || !page || !/^[1-9]\d*$/.test(page))
+    throw new CaseUnavailableError();
+  const run = await requireOwnedRun(db, uid, caseId, runId);
+  if (run.revisionId !== revisionId) throw new CaseUnavailableError();
+  const revision = await db.collection("cases").doc(caseId).collection("revisions").doc(revisionId).get();
+  const data = revision.data() as IntakeRevision | undefined;
+  if (data?.caseId !== caseId || !Array.isArray(data.files)) throw new CaseUnavailableError();
+  const selected = data.files.find((file) => file.id === fileId && file.generation === generation &&
+    file.pages.some((entry) => entry.page === Number(page)));
+  if (!selected) throw new CaseUnavailableError();
+  const file = await requireOwnedFile(db, uid, caseId, fileId);
+  if (file.generation !== selected.generation || file.contentType !== selected.contentType)
+    throw new CaseUnavailableError();
+  return { ...file, preview: true };
 }

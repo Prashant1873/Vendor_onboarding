@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createEvidenceReader } from "@/lib/browser-evidence";
 import { guestFetch } from "@/lib/guest-client";
 import { deriveReview } from "@/lib/evidence-fields";
+import { browserTiming } from "@/lib/run-events";
 import {
   fields,
   isEvidenceType,
@@ -144,6 +145,8 @@ export function VendorIntake({
             ),
           );
           const { url, headers, mode, id } = job.ticket;
+          const uploadStartedAt = Date.now();
+          const uploadStarted = performance.now();
           const init: RequestInit = {
             method: "PUT",
             body: file,
@@ -164,7 +167,9 @@ export function VendorIntake({
           }
           const result = await guestFetch(
             path,
-            json("POST", { action: "finalize", id, pages }, batch.signal),
+            json("POST", { action: "finalize", id, pages,
+              uploadTiming: uploaded.ok ? browserTiming(uploadStartedAt, uploadStarted) : undefined,
+            }, batch.signal),
           );
           if (result.status === 410) job.ticket = undefined;
           setReview(await responseData<IntakeReview>(result));

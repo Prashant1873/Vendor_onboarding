@@ -1,6 +1,7 @@
 "use client";
 
 import type { Worker } from "tesseract.js";
+import { browserTiming } from "./run-events";
 import {
   maxFileBytes,
   maxPages,
@@ -51,6 +52,8 @@ export function createEvidenceReader() {
     page: number,
     signal: AbortSignal,
   ): Promise<PageTranscript> {
+    const startedAt = Date.now();
+    const started = performance.now();
     const deadline = AbortSignal.any([signal, AbortSignal.timeout(45_000)]);
     try {
       worker ??= import("tesseract.js").then(({ createWorker }) =>
@@ -70,11 +73,12 @@ export function createEvidenceReader() {
         text,
         readable: usable(text) && result.data.confidence >= 35,
         method: "browser-ocr",
+        timing: browserTiming(startedAt, started),
       };
     } catch {
       void close();
       signal.throwIfAborted();
-      return { page, text: "", readable: false, method: "browser-ocr" };
+      return { page, text: "", readable: false, method: "browser-ocr", timing: browserTiming(startedAt, started) };
     } finally {
       canvas.width = 0;
       canvas.height = 0;
@@ -128,6 +132,8 @@ export function createEvidenceReader() {
         throw Error(`Choose a PDF with up to ${maxPages} pages.`);
       for (let number = 1; number <= pdf.numPages; number++) {
         progress(number, "reading");
+        const startedAt = Date.now();
+        const started = performance.now();
         const page = await interruptible(pdf.getPage(number), signal);
         try {
           const content = await interruptible(page.getTextContent(), signal);
@@ -138,12 +144,14 @@ export function createEvidenceReader() {
             .join("")
             .trim()
             .slice(0, maxPageText);
+          const pdfTiming = browserTiming(startedAt, started);
           if (usable(text)) {
             pages.push({
               page: number,
               text,
               readable: true,
               method: "pdf-text",
+              timing: pdfTiming,
             });
             continue;
           }
@@ -166,7 +174,7 @@ export function createEvidenceReader() {
           });
           try {
             await interruptible(render.promise, signal);
-            pages.push(await ocr(canvas, number, signal));
+            pages.push({ ...await ocr(canvas, number, signal), pdfProbeTiming: pdfTiming });
           } catch {
             render.cancel();
             signal.throwIfAborted();
@@ -175,6 +183,7 @@ export function createEvidenceReader() {
               text,
               readable: false,
               method: "pdf-text",
+              timing: pdfTiming,
             });
           }
         } finally {

@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { isRecordId } from "./case-access";
 import { deriveReview } from "./evidence-fields";
 import type { IntakeRevision } from "./intake-revision";
+import { parseBrowserTiming } from "./run-events";
 import {
   CaseUnavailableError,
   getFirebaseServices,
@@ -180,12 +181,14 @@ export async function readyFiles(tx: Transaction, ref: DocumentReference, select
       const pages = await tx.get(
         record.ref.collection("pages").orderBy("page"),
       );
+      const uploadTiming = record.get("uploadTiming");
       return {
         id: record.id,
         name: record.get("name"),
         contentType: record.get("contentType"),
         bytes: record.get("bytes"),
         generation: record.get("generation"),
+        ...(uploadTiming ? { uploadTiming } : {}),
         pages: pages.docs.map((page) => page.data() as PageTranscript),
       };
     }),
@@ -447,11 +450,16 @@ function parsePages(raw: unknown, type: EvidenceType): PageTranscript[] {
     )
       throw new IntakeError("Invalid evidence page.");
     const text = entry.text.trim();
+    const timing = parseBrowserTiming(entry.timing);
+    const pdfProbeTiming = type === "application/pdf" && entry.method === "browser-ocr"
+      ? parseBrowserTiming(entry.pdfProbeTiming) : undefined;
     return {
       page: index + 1,
       text,
       readable: entry.readable && Boolean(text),
       method: entry.method,
+      ...(timing ? { timing } : {}),
+      ...(pdfProbeTiming ? { pdfProbeTiming } : {}),
     };
   });
 }
@@ -465,6 +473,7 @@ export async function finalizeUpload(
   const correctionId = ticket.get("correctionId") as string | undefined;
   if (ticket.get("state") === "ready") return readReview(ref, uid, correctionId);
   const pages = parsePages(input.pages, ticket.get("contentType"));
+  const uploadTiming = parseBrowserTiming(input.uploadTiming);
   const { bucket, db } = getFirebaseServices();
   let generation: string;
   try {
@@ -506,7 +515,7 @@ export async function finalizeUpload(
       );
     for (const page of pages)
       tx.create(ticket.ref.collection("pages").doc(String(page.page)), page);
-    tx.update(ticket.ref, { generation, state: "ready" });
+    tx.update(ticket.ref, { generation, state: "ready", ...(uploadTiming ? { uploadTiming } : {}) });
     tx.update(ref, retained ? {
       "correction.files": [...retained, { id: ticket.id, generation, pageCount: pages.length }],
       "correction.version": draft.version + 1,

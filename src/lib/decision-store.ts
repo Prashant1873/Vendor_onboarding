@@ -203,17 +203,19 @@ export async function finalizeIntakeDecision(
       }
     }
 
+    const validationStarted = performance.now();
     const decision = evaluateDecision(
       revision,
       candidates,
       referenceDate,
       dates,
     );
+    const validationDurationMs = Math.round(performance.now() - validationStarted);
     const published =
       parent.get("currentRevisionId") === revisionId &&
       parent.get("currentRunId") === runId;
     const decidedAt = FieldValue.serverTimestamp();
-    tx.update(run, { decision, decidedAt });
+    tx.update(run, { decision, decidedAt, validationDurationMs });
     if (published) {
       tx.update(record, {
         currentDecision: { revisionId, runId, status: decision.status },

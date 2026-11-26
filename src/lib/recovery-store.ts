@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
-import type { Transaction } from "firebase-admin/firestore";
+import { FieldValue, type Transaction } from "firebase-admin/firestore";
 import { isRecordId } from "./case-access";
 import { CaseUnavailableError, getFirebaseServices } from "./firebase-server";
 import { caseRef, IntakeError } from "./intake-server";
 import type { IntakeRevision } from "./intake-revision";
 import type { Candidate, IntakeFile, PageTranscript } from "./intake-model";
+import type { RunEvent } from "./run-events";
 
 export type Provider = "document-ai" | "gemini-count" | "gemini";
 export type Target = { file: IntakeRevision["files"][number]; page: number };
@@ -81,6 +82,7 @@ export async function beginRecovery(
     tx.update(run, {
       recoveryLease: { id: leaseId, expires: now + leaseDuration },
       stage: "recovering",
+      ...(!status.get("recoveryStartedAt") ? { recoveryStartedAt: FieldValue.serverTimestamp() } : {}),
     });
     return {
       kind: "claimed" as const,
@@ -93,6 +95,19 @@ export async function beginRecovery(
       leaseId,
       began: now,
     };
+  });
+}
+
+export async function recordRecoverySkips(active: ActiveRecovery, events: Omit<RunEvent, "at">[]) {
+  if (!events.length) return;
+  await getFirebaseServices().db.runTransaction(async (tx) => {
+    await assertActive(tx, active);
+    const refs = events.map(({ id }) => active.run.collection("events").doc(id));
+    const existing = await tx.getAll(...refs);
+    events.forEach((event, index) => {
+      if (!existing[index].exists)
+        tx.create(refs[index], { ...event, at: FieldValue.serverTimestamp(), revisionId: active.revisionId });
+    });
   });
 }
 
@@ -249,6 +264,7 @@ export async function releaseRecovery(
     tx.update(active.run, {
       recoveryLease: null,
       stage: complete ? "evidence-ready" : "recovering",
+      ...(complete ? { evidenceReadyAt: FieldValue.serverTimestamp() } : {}),
     });
   });
 }

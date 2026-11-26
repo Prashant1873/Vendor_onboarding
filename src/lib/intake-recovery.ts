@@ -23,17 +23,27 @@ import {
   beginRecovery,
   claimAttempt,
   finishAttempt,
+  recordRecoverySkips,
   releaseRecovery,
   scopedPage,
   toPageFile,
   type ActiveRecovery,
   type Target,
 } from "./recovery-store";
+import { recoveryToolLabels, type RunEvent } from "./run-events";
 
 const ocrReason = "Browser text reading could not resolve this evidence page.";
 const modelReason =
   "An applicable field remains unresolved on this unfamiliar readable layout.";
 const maxWorkTime = 80_000;
+
+function skip(provider: "document-ai" | "gemini-count" | "gemini", reason: string, target?: Target): Omit<RunEvent, "at"> {
+  return {
+    id: `skip-${target ? attemptId(provider, target) : provider}`,
+    label: recoveryToolLabels[provider], outcome: "skipped", reason,
+    ...(target ? { evidence: { fileId: target.file.id, generation: target.file.generation, page: target.page } } : {}),
+  };
+}
 
 const allowedLabels: Record<IntakeField, RegExp> = {
   entityType: /^(entity|business|organisation|organization) type$/i,
@@ -184,7 +194,11 @@ async function runModel(
   providers: RecoveryProviders,
 ) {
   const model = providers.model;
-  if (!model || active.completed.has(attemptId("gemini", target))) return;
+  if (active.completed.has(attemptId("gemini", target))) return;
+  if (!model) {
+    await recordRecoverySkips(active, [skip("gemini", "Model recovery is unavailable in this runtime.", target)]);
+    return;
+  }
   const { transcript } = await scopedPage(active, target);
   if (!transcript.readable) return;
   const input: ModelInput = {
@@ -200,7 +214,11 @@ async function runModel(
     target,
     modelReason,
   );
-  if (!countAttempt) return;
+  if (!countAttempt) {
+    if (!active.completed.has(attemptId("gemini-count", target)))
+      await recordRecoverySkips(active, [skip("gemini-count", "The model budget has no remaining token count attempts.", target)]);
+    return;
+  }
   let count: number;
   try {
     count = await model.count(input);
@@ -227,7 +245,10 @@ async function runModel(
     modelReason,
     count,
   );
-  if (!generation) return;
+  if (!generation) {
+    await recordRecoverySkips(active, [skip("gemini", "Generating a candidate would exceed the model budget.", target)]);
+    return;
+  }
   let suggested: Target | undefined;
   try {
     const reply = await model.generate(input);
@@ -319,6 +340,10 @@ export async function processIntakeRun(
   };
   let complete = true;
   try {
+    await recordRecoverySkips(active, [
+      ...(!unreadable.length ? [skip("document-ai", hasGap ? "No unreadable page was eligible for recovery." : "The required fields already had readable evidence.")] : []),
+      ...(!unfamiliar.length ? [skip("gemini", hasGap ? "No unfamiliar readable layout was eligible for model recovery." : "The known evidence layout resolved the required fields.")] : []),
+    ]);
     // Try one page from an unfamiliar layout first so a bounded OCR suggestion
     // can use the same gate as deterministic recovery.
     updateResolved();

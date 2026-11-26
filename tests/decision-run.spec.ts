@@ -167,11 +167,15 @@ for (const name of [
     });
     expect(complete.ok(), await complete.text()).toBe(true);
     const response = await page.request.get(path, { headers: guest.headers });
-    const { decision, attempts } = await response.json();
+    const { decision, attempts, events } = await response.json();
     expect(decision.status).toBe(expected.status);
     expect(
       attempts.map(({ provider }: { provider: string }) => provider),
     ).toEqual(expected.attempts);
+    if (scanned) expect(events).toEqual(expect.arrayContaining([
+      expect.objectContaining({ label: "Browser OCR", outcome: "unreadable" }),
+      expect.objectContaining({ label: "Document AI", outcome: name === "unreadableScan" ? "timeout" : "recovered", durationMs: expect.any(Number) }),
+    ]));
     const finding = decision.findings.find(
       ({ id }: { id: string }) => id === decision.primaryFindingId,
     );

@@ -1,3 +1,5 @@
+import type { BrowserTiming } from "./run-events";
+
 export const maxFileBytes = 10 * 1024 * 1024;
 export const maxFiles = 12;
 export const maxPages = 20;
@@ -14,6 +16,8 @@ export type PageTranscript = {
   text: string;
   method: "pdf-text" | "browser-ocr" | "document-ai";
   readable: boolean;
+  timing?: BrowserTiming;
+  pdfProbeTiming?: BrowserTiming;
 };
 export type IntakeFile = {
   id: string;
@@ -21,6 +25,7 @@ export type IntakeFile = {
   contentType: EvidenceType;
   bytes: number;
   generation: string;
+  uploadTiming?: BrowserTiming;
   pages: PageTranscript[];
 };
 

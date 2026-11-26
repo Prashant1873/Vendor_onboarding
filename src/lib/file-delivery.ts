@@ -1,6 +1,6 @@
 import { privateError, privateHeaders, privateJson } from "./firebase-server";
 
-type OwnedFile = { objectPath: string; contentType: string; filename: string; generation?: string };
+type OwnedFile = { objectPath: string; contentType: string; filename: string; generation?: string; preview?: boolean };
 export type FileDeliveryOptions = {
   version: "v4";
   action: "read";
@@ -15,7 +15,7 @@ type Delivery = {
   sign(path: string, options: FileDeliveryOptions): Promise<string>;
 };
 export async function deliverOwnedFile(file: OwnedFile, delivery: Delivery) {
-  const disposition = 'attachment; filename="' + file.filename + '"';
+  const disposition = `${file.preview ? "inline" : "attachment"}; filename="${file.filename}"`;
   if (delivery.mode === "cloud") {
     const expires = Date.now() + 300000;
     const url = await delivery.sign(file.objectPath, {
@@ -42,7 +42,7 @@ export async function deliverOwnedFile(file: OwnedFile, delivery: Delivery) {
 }
 export function createFileGetHandler(deps: {
   verifyGuest(request: Request): Promise<string>;
-  lookup(uid: string, caseId: string, fileId: string): Promise<OwnedFile>;
+  lookup(uid: string, caseId: string, fileId: string, request: Request): Promise<OwnedFile>;
   delivery(): Delivery;
 }) {
   return async (
@@ -52,7 +52,7 @@ export function createFileGetHandler(deps: {
     try {
       const uid = await deps.verifyGuest(request);
       const { caseId, fileId } = await context.params;
-      const file = await deps.lookup(uid, caseId, fileId);
+      const file = await deps.lookup(uid, caseId, fileId, request);
       return await deliverOwnedFile(file, deps.delivery());
     } catch (error) {
       return privateError(error);

@@ -436,3 +436,42 @@ dd {
     transform: none;
   }
 }
+.run-comparison {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.run-comparison > section[data-active="false"] {
+  display: none;
+}
+
+.run-tabs {
+  display: flex;
+  gap: 8px;
+  margin-block: 16px;
+}
+
+.run-tabs button, .run-source {
+  min-height: 44px;
+  padding-inline: 8px;
+  color: inherit;
+  cursor: pointer;
+}
+
+.run-tabs button[aria-selected="true"], .run-source {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.run-document {
+  width: 100%;
+  min-height: 24rem;
+  background: white;
+}
+
+@media (min-width: 1100px) {
+  .run-tabs { display: none; }
+  .run-comparison { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .run-comparison > section[data-active="false"] { display: block; }
+}

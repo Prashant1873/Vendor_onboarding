@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
-import { FieldValue } from "firebase-admin/firestore";
+import { FieldValue, type DocumentSnapshot } from "firebase-admin/firestore";
 import { isRecordId, requireOwnedRun } from "./case-access";
 import type { Decision } from "./decision-model";
 import { decisionPolicy } from "./decision-store";
+import { eventTime, recoveryToolLabels, type RunEvent } from "./run-events";
 import { classifyEvidence, deriveReview } from "./evidence-fields";
 import { CaseUnavailableError, getFirebaseServices } from "./firebase-server";
 import {
@@ -26,7 +27,7 @@ import {
 
 type FilePointer = Omit<IntakeFile, "pages"> & {
   documentKind?: DocumentKind;
-  pages: Pick<IntakeFile["pages"][number], "page" | "method" | "readable">[];
+  pages: Omit<IntakeFile["pages"][number], "text">[];
 };
 export type IntakeRevision = {
   caseId: string;
@@ -133,7 +134,9 @@ export async function submitIntake(
         return {
           ...file,
           ...(documentKind ? { documentKind } : {}),
-          pages: pages.map(({ page, method, readable }) => ({ page, method, readable })),
+          pages: pages.map(({ page, method, readable, timing, pdfProbeTiming }) => ({
+            page, method, readable, ...(timing ? { timing } : {}), ...(pdfProbeTiming ? { pdfProbeTiming } : {}),
+          })),
         };
       }),
     };
@@ -163,6 +166,51 @@ export async function submitIntake(
   });
 }
 
+function projectEvents(storedRun: DocumentSnapshot, files: FilePointer[], attempts: DocumentSnapshot[], skips: DocumentSnapshot[], decision?: Decision) {
+  const events: RunEvent[] = [];
+  for (const file of files) {
+    for (const page of file.pages) {
+      const evidence = { fileId: file.id, generation: file.generation, page: page.page };
+      if (page.pdfProbeTiming) events.push({ id: `probe-${file.id}-${page.page}`, label: "PDF.js text extraction",
+        outcome: "OCR needed", at: page.pdfProbeTiming.startedAt, durationMs: page.pdfProbeTiming.durationMs, evidence });
+      events.push({ id: `read-${file.id}-${page.page}`, label: page.method === "pdf-text" ? "PDF.js text extraction" : "Browser OCR",
+        outcome: page.readable ? "readable" : "unreadable", at: page.timing?.startedAt, durationMs: page.timing?.durationMs, evidence });
+    }
+    if (file.uploadTiming) events.push({ id: `upload-${file.id}`, label: "Evidence upload", outcome: "uploaded",
+      at: file.uploadTiming.startedAt, durationMs: file.uploadTiming.durationMs,
+      evidence: { fileId: file.id, generation: file.generation, page: 1 } });
+  }
+  events.push({ id: "received", label: "Submission received", outcome: "saved", at: eventTime(storedRun.get("createdAt")) });
+  const began = eventTime(storedRun.get("recoveryStartedAt"));
+  if (began !== undefined) events.push({ id: "recovery-start", label: "Evidence processing", outcome: "started", at: began });
+  for (const stored of skips) {
+    if (stored.get("revisionId") !== storedRun.get("revisionId")) continue;
+    const { label, outcome, reason, evidence } = stored.data()!;
+    events.push({ id: stored.id, label, outcome, reason, evidence, at: eventTime(stored.get("at")) });
+  }
+  const attemptCounts: Record<string, number> = {};
+  for (const stored of attempts) {
+    const { provider, fileId, generation, page, startedAt, durationMs, state, reason, usage } = stored.data()!;
+    if (stored.get("revisionId") !== storedRun.get("revisionId") || !Object.hasOwn(recoveryToolLabels, provider)) continue;
+    const file = files.find((entry) => entry.id === fileId && entry.generation === generation && entry.pages.some((item) => item.page === page));
+    attemptCounts[provider] = (attemptCounts[provider] ?? 0) + 1;
+    events.push({ id: stored.id, label: recoveryToolLabels[provider as keyof typeof recoveryToolLabels], outcome: state,
+      at: eventTime(startedAt), durationMs, reason, attempt: attemptCounts[provider],
+      ...(usage ? { tokens: usage.unknown ? "unknown" : usage.total } : {}),
+      ...(file ? { evidence: { fileId, generation, page } } : {}),
+    });
+  }
+  const ready = eventTime(storedRun.get("evidenceReadyAt"));
+  if (ready !== undefined || storedRun.get("stage") === "evidence-ready")
+    events.push({ id: "evidence-ready", label: "Evidence ready", outcome: "completed", at: ready });
+  if (decision) {
+    const at = eventTime(storedRun.get("decidedAt"));
+    events.push({ id: "checks", label: "Deterministic checks", outcome: "completed", at, durationMs: storedRun.get("validationDurationMs") });
+    events.push({ id: "decision", label: "Decision saved", outcome: decision.status, at });
+  }
+  return events.sort((first, second) => (first.at ?? 0) - (second.at ?? 0));
+}
+
 export async function loadIntakeRun(
   uid: string,
   caseId: string,
@@ -176,14 +224,16 @@ export async function loadIntakeRun(
   const revision = await ref.collection("revisions").doc(run.revisionId).get();
   if (revision.get("caseId") !== caseId) throw new CaseUnavailableError();
   const record = revision.data() as IntakeRevision;
-  const [storedRun, attempts, notice] = await Promise.all([
+  const [storedRun, attempts, notice, skips] = await Promise.all([
     runRef.get(),
     runRef.collection("attempts").orderBy("startedAt").get(),
     ref.collection("notices").doc(run.id).get(),
+    runRef.collection("events").get(),
   ]);
   const decision = storedRun.get("decision") as Decision | undefined;
   return {
     run: { ...run, stage: storedRun.get("stage") as string },
+    events: projectEvents(storedRun, record.files, attempts.docs, skips.docs, decision),
     ...(decision ? { decision } : {}),
     ...(notice.get("caseId") === caseId && notice.get("revisionId") === run.revisionId && notice.get("runId") === run.id
       ? { notice: { reason: notice.get("reason"), action: notice.get("action") } } : {}),

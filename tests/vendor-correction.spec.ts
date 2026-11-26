@@ -94,6 +94,13 @@ test("Vendor’s Desktop supports a same-case Pending to Approved correction", a
   expect(current.get("files")).toEqual(expect.arrayContaining([expect.objectContaining({ name: "Bank letter for Vendor 3.pdf" })]));
   await page.getByLabel("Revision history").selectOption(runId);
   await expect(page.getByText("Pending", { exact: true })).toBeVisible();
+  const historyQuery = new URLSearchParams({ run: runId, revision: revisionId, generation: cheque.generation, page: "1" });
+  const scopedPath = `${path}/files/${cheque.id}`;
+  const historicalPreview = await page.request.get(`${scopedPath}?${historyQuery}`, { headers: guest.headers });
+  expect(historicalPreview.headers()["content-disposition"]).toContain("inline");
+  expect(await historicalPreview.body()).toEqual(await oldFile.body());
+  historyQuery.set("revision", updated.get("currentRevisionId"));
+  expect((await page.request.get(`${scopedPath}?${historyQuery}`, { headers: guest.headers })).status()).toBe(404);
   await page.goto("/vendor");
   await page.getByRole("button", { name: "Start application" }).click();
   await expect(page).not.toHaveURL(new RegExp(`${caseId}$`));
