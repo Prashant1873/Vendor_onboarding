@@ -1,9 +1,9 @@
 ---
 phase: 3
 slug: validation-and-decisions
-status: draft
-nyquist_compliant: false
-wave_0_complete: false
+status: validated
+nyquist_compliant: true
+wave_0_complete: true
 created: 2026-11-26
 ---
 
@@ -40,12 +40,14 @@ Use the existing Playwright suite and Firebase test helpers. Plan 03-01 creates 
 
 | Task | Requirements | Automated evidence | Status |
 | --- | --- | --- | --- |
-| 03-01 Task 1 | CHECK-01, CHECK-02, DECISION-01, DECISION-02, DECISION-03 | Browser-approved result, persisted sources, both existing views, zero attempts and notices | Pending |
-| 03-01 Task 2 | DECISION-02, DECISION-03 | Evidence-ready retry, existing read shape, authorization, stable saved result | Pending |
-| 03-02 Task 1 | CHECK-01, CHECK-02, DECISION-01, DECISION-02 | Rule categories, entity applicability, provenance and versioned replay | Pending |
-| 03-02 Task 2 | CHECK-01, CHECK-02, DECISION-01, DECISION-02 | Independent fixture expectations, recovered and unreadable variants, model-disabled replay, saved Pending and Rejected reasons | Pending |
-| 03-03 Task 1 | DECISION-02, DECISION-03 | Real emulator transactions for competing revisions, stale history, retries and access | Pending |
-| 03-03 Task 2 | DECISION-02, DECISION-03 | Stable notice identity, scope, masked reason and action, full regression suite and build | Pending |
+| 03-01 Task 1 | CHECK-01, CHECK-02, DECISION-01, DECISION-02, DECISION-03 | Browser-approved result, persisted sources, both existing views, zero attempts and notices | Passed |
+| 03-01 Task 2 | DECISION-02, DECISION-03 | Evidence-ready retry, existing read shape, authorization, stable saved result | Passed |
+| 03-02 Task 1 | CHECK-01, CHECK-02, DECISION-01, DECISION-02 | Rule categories, entity applicability, provenance and versioned replay | Passed |
+| 03-02 Task 2 | CHECK-01, CHECK-02, DECISION-01, DECISION-02 | Independent fixture expectations, recovered and unreadable variants, model-disabled replay, saved Pending and Rejected reasons | Passed |
+| 03-03 Task 1 | DECISION-02, DECISION-03 | Real emulator transactions for competing revisions, stale history, retries and access | Passed |
+| 03-03 Task 2 | DECISION-02, DECISION-03 | Stable notice identity, scope, masked reason and action, full regression suite and build | Passed |
+
+The final run passed 43 foundation tests and three runtime contract tests. Type checking, linting, and the production build passed. [Verification report](03-VERIFICATION.md)
 
 ## Transaction checks
 
