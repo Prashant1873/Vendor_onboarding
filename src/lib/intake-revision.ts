@@ -1,6 +1,8 @@
 import { createHash } from "node:crypto";
 import { FieldValue } from "firebase-admin/firestore";
 import { isRecordId, requireOwnedRun } from "./case-access";
+import type { Decision } from "./decision-model";
+import { decisionPolicy } from "./decision-store";
 import { deriveReview } from "./evidence-fields";
 import { CaseUnavailableError, getFirebaseServices } from "./firebase-server";
 import {
@@ -139,6 +141,7 @@ export async function submitIntake(
       caseId,
       revisionId: revision.id,
       stage: "received",
+      decisionPolicy,
       createdAt: now,
     });
     tx.create(receipt, { hash, revisionId: revision.id, runId: run.id });
@@ -163,17 +166,18 @@ export async function loadIntakeRun(
   const run = await requireOwnedRun(db, uid, caseId, runId);
   if (!run.revisionId) return { run };
   const ref = caseRef(caseId);
+  const runRef = ref.collection("runs").doc(run.id);
   const revision = await ref.collection("revisions").doc(run.revisionId).get();
   if (revision.get("caseId") !== caseId) throw new CaseUnavailableError();
   const record = revision.data() as IntakeRevision;
-  const attempts = await ref
-    .collection("runs")
-    .doc(run.id)
-    .collection("attempts")
-    .orderBy("startedAt")
-    .get();
+  const [storedRun, attempts] = await Promise.all([
+    runRef.get(),
+    runRef.collection("attempts").orderBy("startedAt").get(),
+  ]);
+  const decision = storedRun.get("decision") as Decision | undefined;
   return {
-    run,
+    run: { ...run, stage: storedRun.get("stage") as string },
+    ...(decision ? { decision } : {}),
     revision: {
       values: record.values,
       edits: record.edits,

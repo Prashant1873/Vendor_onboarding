@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { Decision } from "@/lib/decision-model";
 import { guestFetch } from "@/lib/guest-client";
 import {
   fields,
@@ -12,15 +13,16 @@ import {
 import { Action, Alert } from "./ui";
 
 type Run = {
-  run: { id: string; stage: string; revisionId: string };
-  revision: {
+  run: { id: string; stage: string; revisionId?: string };
+  decision?: Decision;
+  revision?: {
     values: IntakeValues;
     edits: IntakeValues;
     candidates: Candidate[];
     issues: ReviewIssue[];
     files: { id: string; name: string; pages: { page: number }[] }[];
   };
-  attempts: {
+  attempts?: {
     id: string;
     provider: "document-ai" | "gemini-count" | "gemini";
     fileId: string;
@@ -70,7 +72,7 @@ export function IntakeRun({
         const result: Run = await response.json();
         if (signal.aborted) return;
         setData(result);
-        if (result.run.stage === "evidence-ready") return;
+        if (result.decision || !result.run.revisionId) return;
         if (vendor && !processing && Date.now() >= nextRequest) {
           processing = guestFetch(`${path}/recover`, {
             method: "POST",
@@ -103,13 +105,15 @@ export function IntakeRun({
   }, [path, retry, vendor]);
 
   const complete = data?.run.stage === "evidence-ready";
-  const recovered =
-    data?.attempts.flatMap((entry) => entry.candidates ?? []) ?? [];
+  const attempts = data?.attempts ?? [];
+  const revision = data?.revision;
+  const decision = data?.decision;
+  const recovered = attempts.flatMap((entry) => entry.candidates ?? []);
   const resolved = new Set(recovered.map((item) => item.field));
   const remaining =
-    data?.revision.issues.filter((issue) => {
+    revision?.issues.filter((issue) => {
       if (issue.field && resolved.has(issue.field)) return false;
-      return !data.attempts.some(
+      return !attempts.some(
         (entry) =>
           issue.kind === "unreadable" &&
           entry.fileId === issue.fileId &&
@@ -121,7 +125,9 @@ export function IntakeRun({
     <section className="intake" aria-labelledby="run-heading">
       <h2 id="run-heading">Evidence processing</h2>
       <p role="status">
-        {complete
+        {data && !revision
+          ? "No evidence review is available for this run."
+          : complete
           ? "Evidence review is ready."
           : "Processing submitted evidence…"}
       </p>
@@ -141,7 +147,7 @@ export function IntakeRun({
           </Action>
         </>
       )}
-      {data && (
+      {data && revision && (
         <>
           <dl>
             <dt>Revision</dt>
@@ -149,17 +155,44 @@ export function IntakeRun({
             <dt>Run ID</dt>
             <dd>{runId}</dd>
           </dl>
+          {decision && (
+            <div className="intake-block" aria-labelledby="decision-heading">
+              <h3 id="decision-heading">Decision</h3>
+              <p role="status"><strong>{decision.status}</strong></p>
+              <ul className="intake-list">
+                {decision.findings.map((finding) => (
+                  <li key={finding.id}>
+                    <p>{finding.reason}</p>
+                    {finding.action && <p>{finding.action}</p>}
+                    {finding.sources.length > 0 && (
+                      <ul className="intake-metadata">
+                        {finding.sources.map((source) => (
+                          <li key={JSON.stringify(source)}>
+                            {source.kind === "document" ? (
+                              <a href={`#evidence-${source.fileId}-${source.page}`}>
+                                {source.name}, page {source.page}
+                              </a>
+                            ) : source.kind === "synthetic" ? source.label : fields[source.field]}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
           <details className="intake-sources">
             <summary>Application values</summary>
             <dl>
-              {(Object.entries(data.revision.values) as [IntakeField, string][])
+              {(Object.entries(revision.values) as [IntakeField, string][])
                 .filter(([, value]) => value)
                 .map(([field, value]) => (
                   <div key={field}>
                     <dt>{fields[field]}</dt>
                     <dd>
                       {value}
-                      {Object.hasOwn(data.revision.edits, field) && (
+                      {Object.hasOwn(revision.edits, field) && (
                         <span className="intake-metadata">
                           {" "}
                           · Vendor-entered
@@ -173,13 +206,17 @@ export function IntakeRun({
           <div className="intake-block">
             <h3>Submitted evidence</h3>
             <ul className="intake-list">
-              {data.revision.files.map((file) => (
+              {revision.files.map((file) => (
                 <li key={file.id}>
                   <strong>{file.name}</strong>
                   <p>
-                    {file.pages.map(({ page }) => `Page ${page}`).join(", ")}
+                    {file.pages.map(({ page }, index) => (
+                      <span key={page} id={`evidence-${file.id}-${page}`}>
+                        {index ? ", " : ""}Page {page}
+                      </span>
+                    ))}
                   </p>
-                  {[...data.revision.candidates, ...recovered]
+                  {[...revision.candidates, ...recovered]
                     .filter((field) => field.source.fileId === file.id)
                     .map((item, index) => (
                       <details key={index}>
@@ -200,11 +237,11 @@ export function IntakeRun({
               ))}
             </ul>
           </div>
-          {data.attempts.length > 0 && (
+          {attempts.length > 0 && (
             <div className="intake-block">
               <h3>Recovery history</h3>
               <ol className="intake-list">
-                {data.attempts.map((item) => (
+                {attempts.map((item) => (
                   <li key={item.id}>
                     <strong>
                       {providerNames[item.provider]} ·{" "}
@@ -212,7 +249,7 @@ export function IntakeRun({
                     </strong>
                     <p>
                       {
-                        data.revision.files.find(
+                        revision.files.find(
                           (file) => file.id === item.fileId,
                         )?.name
                       }

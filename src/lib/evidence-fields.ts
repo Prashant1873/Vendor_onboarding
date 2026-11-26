@@ -3,6 +3,7 @@ import {
   normalizeField,
   sameFieldValue,
   type Candidate,
+  type DocumentKind,
   type IntakeField,
   type IntakeFile,
   type IntakeReview,
@@ -17,7 +18,6 @@ const documentLabels = {
     /\b(?:udyam registration|shop and establishment|trade licen[cs]e|proprietorship declaration)\b/i,
   bank: /\b(?:bank (?:letter|certificate|account confirmation)|cancelled cheque|canceled cheque)\b/i,
 };
-type DocumentKind = keyof typeof documentLabels;
 
 const fieldLabels: Record<
   DocumentKind,
@@ -47,7 +47,7 @@ const fieldLabels: Record<
   },
 };
 
-function classify(text: string) {
+export function classifyEvidence(text: string) {
   return (Object.keys(documentLabels) as DocumentKind[]).find((kind) =>
     documentLabels[kind].test(text),
   );
@@ -63,7 +63,7 @@ export function deriveReview(
   const kinds = new Set<DocumentKind>();
   let individual = false;
   for (const file of files) {
-    const documentKind = classify(
+    const documentKind = classifyEvidence(
       file.pages.map((page) => page.text).join("\n"),
     );
     for (const page of file.pages) {
@@ -76,7 +76,7 @@ export function deriveReview(
         });
         continue;
       }
-      const kind = classify(page.text) ?? documentKind;
+      const kind = classifyEvidence(page.text) ?? documentKind;
       if (!kind) {
         issues.push({
           kind: "unfamiliar",
@@ -120,6 +120,7 @@ export function deriveReview(
           candidates.push({
             field,
             value,
+          documentKind: kind,
             source: {
               fileId: file.id,
               name: file.name,

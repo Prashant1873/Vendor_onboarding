@@ -38,6 +38,7 @@ export const fields = {
 } as const;
 export type IntakeField = keyof typeof fields;
 export type IntakeValues = Partial<Record<IntakeField, string>>;
+export type DocumentKind = "pan" | "company" | "gst" | "trade" | "bank";
 export type EvidenceSource = {
   fileId: string;
   name: string;
@@ -50,6 +51,7 @@ export type Candidate = {
   field: IntakeField;
   value: string;
   source: EvidenceSource;
+  documentKind?: DocumentKind;
 };
 export type ReviewIssue = {
   kind:

@@ -23,7 +23,7 @@ const company = [
     lines: [
       "GST REG-06",
       "Legal Name: Marigold Components Private Limited",
-      "GSTIN: 27AABCM1234F1Z5",
+      "GSTIN: 27AABCM1234F1ZX",
     ],
   },
 ];
