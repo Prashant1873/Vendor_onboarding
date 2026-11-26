@@ -106,3 +106,34 @@ test("Vendor’s Desktop supports a same-case Pending to Approved correction", a
   await expect(page).not.toHaveURL(new RegExp(`${caseId}$`));
   await expect(page.getByRole("heading", { name: "Application evidence" })).toBeVisible();
 });
+
+test("a field-only correction keeps the exact evidence while creating a new decision", async ({ page }) => {
+  test.slow();
+  await enter(page);
+  await page.getByRole("button", { name: "Start application" }).click();
+  const upload = page.getByRole("button", { name: "Upload Document" });
+  await expect(upload).toHaveAttribute("aria-disabled", "false");
+  const caseId = new URL(page.url()).pathname.split("/").at(-1)!;
+  const record = services().db.collection("cases").doc(caseId);
+  await upload.click();
+  const desktop = page.getByRole("dialog", { name: "Vendor’s Desktop" });
+  await desktop.getByRole("button", { name: "Vendor 1" }).click();
+  for (const checkbox of await desktop.getByRole("checkbox").all()) await checkbox.check();
+  await desktop.getByRole("button", { name: "Use selected files" }).click();
+  await expect(upload).toHaveAttribute("aria-disabled", "false");
+  const gstin = page.getByLabel("GSTIN", { exact: true });
+  await gstin.fill("29AABCM1234F1ZT");
+  await page.getByRole("button", { name: "Submit for review" }).click();
+  await expect(page.getByText("Pending", { exact: true })).toBeVisible();
+  const initialId = (await record.get()).get("currentRevisionId");
+  const initial = await record.collection("revisions").doc(initialId).get();
+  await page.getByRole("button", { name: "Correct details" }).click();
+  await expect(gstin).toHaveValue("29AABCM1234F1ZT");
+  await gstin.fill("27AABCM1234F1ZX");
+  await page.getByRole("button", { name: "Resubmit" }).click();
+  await expect(page.getByText("Approved", { exact: true })).toBeVisible();
+  const currentId = (await record.get()).get("currentRevisionId");
+  const current = await record.collection("revisions").doc(currentId).get();
+  expect(currentId).not.toBe(initialId);
+  expect(current.get("files")).toEqual(initial.get("files"));
+});
