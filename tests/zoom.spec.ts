@@ -58,6 +58,9 @@ test("guided intake, procurement evidence, and case recovery at 200% browser zoo
       .toBeLessThanOrEqual(Math.ceil(width / 2));
     await expect(page.locator(".document-stack img")).toBeVisible();
     await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name: "Light theme" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("link", { name: "Open Vendor Portal" })).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(
       page.getByRole("button", { name: "Start application" }),
