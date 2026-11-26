@@ -40,6 +40,13 @@ for (const width of [390, 768, 1440]) {
     if (correction) await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
     await expect(page.locator(width === 1440 ? ".document-stack[data-live=true]" : ".document-stack img")).toBeVisible();
+    if (correction) {
+      await page.keyboard.press("Tab");
+      const theme = page.getByRole("button", { name: "Light theme" });
+      await expect(theme).toBeFocused();
+      await page.keyboard.press("Space");
+      await expect(theme).toHaveAttribute("aria-pressed", "true");
+    }
     await capture("welcome");
     if (width === 1440) {
       await page.emulateMedia({ reducedMotion: "reduce" });
@@ -64,6 +71,7 @@ for (const width of [390, 768, 1440]) {
     const guestRequest = page.waitForRequest((request) => new URL(request.url()).pathname === "/api/vendor/draft");
     await activate(page.getByRole("link", { name: "Open Vendor Portal" }), keyboard);
     if (correction) {
+      await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
       await expect(page.getByText("Loading workspace…")).toBeVisible();
       await capture("vendor-loading");
       allowLoad?.();
@@ -182,7 +190,9 @@ for (const width of [390, 768, 1440]) {
     const image = page.getByRole("img", { name: filename + ", page 1" });
     await expect(image).toBeVisible();
     await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBeGreaterThan(0);
-    await expect(page.getByRole("link", { name: "Open source document" })).toHaveAttribute("href", /#page=1$/);
+    const original = page.getByRole("link", { name: "Open source document" });
+    await expect(original).toHaveAttribute("href", /#page=1$/);
+    expect((await original.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await capture("procurement-evidence");
     await activate(page.getByRole("button", { name: "Close source" }), keyboard);
     await expect(openPage).toBeFocused();

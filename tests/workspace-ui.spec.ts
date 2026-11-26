@@ -93,3 +93,48 @@ for (const width of [390, 768, 1440])
       ).toBeVisible();
     },
   );
+
+test("theme persists at phone width and keeps the step labels aligned", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+  await enter(page);
+  const root = page.locator("html");
+  const theme = page.getByRole("button", { name: "Light theme" });
+  await expect(root).toHaveCSS("color-scheme", "dark");
+  await tabTo(page, theme);
+  await page.keyboard.press("Space");
+  await expect(theme).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await expect(root).toHaveCSS("color-scheme", "light");
+  await expect(theme).toHaveAttribute("aria-pressed", "true");
+
+  const start = page.getByRole("button", { name: "Start application" });
+  await tabTo(page, start);
+  const colors = await start.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return {
+      ink: style.color,
+      fill: style.backgroundColor,
+      focus: style.outlineColor,
+      surface: getComputedStyle(element.parentElement!).backgroundColor,
+    };
+  });
+  expect(contrast(colors.ink, colors.fill)).toBeGreaterThanOrEqual(4.5);
+  expect(contrast(colors.focus, colors.surface)).toBeGreaterThanOrEqual(3);
+  await page.keyboard.press("Enter");
+
+  const steps = page.getByRole("list", { name: "Application progress" });
+  await expect(steps.getByRole("listitem")).toHaveCount(3);
+  const positions = await steps.getByRole("listitem").evaluateAll((items) =>
+    items.map((item) => item.getBoundingClientRect().top));
+  expect(new Set(positions).size).toBe(1);
+  expect(await root.evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(320);
+
+  const icon = await page.locator('link[rel="icon"]').getAttribute("href");
+  expect(icon).toBeTruthy();
+  const response = await page.request.get(icon!);
+  expect(response.ok()).toBe(true);
+  expect(response.headers()["content-type"]).toContain("image/svg+xml");
+  await theme.click();
+  await expect(root).toHaveCSS("color-scheme", "dark");
+});

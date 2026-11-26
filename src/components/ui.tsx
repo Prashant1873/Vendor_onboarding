@@ -5,6 +5,7 @@ import * as Collapsible from "@radix-ui/react-collapsible";
 import * as Select from "@radix-ui/react-select";
 import { cva } from "class-variance-authority";
 import { useState, type ComponentProps, type ReactNode } from "react";
+import { ThemeToggle } from "./theme-toggle";
 
 const actionVariants = cva("action", {
   variants: { secondary: { true: "secondary" } },
@@ -38,6 +39,20 @@ export function Alert({ children }: { children: ReactNode }) {
   );
 }
 
+const statusIcons = {
+  approved: "M5 12l4 4L19 6",
+  pending: "M12 7v5l3 2m6-2a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z",
+  rejected: "M12 8v4m0 4h.01m8.99-4a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z",
+  progress: "M3 12h4l3-7 4 14 3-7h4",
+};
+
+function ControlIcon({ path }: { path: string }) {
+  return <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16"
+    fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d={path} />
+  </svg>;
+}
+
 export function StatusBadge({
   tone,
   children,
@@ -45,16 +60,17 @@ export function StatusBadge({
   tone: "approved" | "pending" | "rejected" | "progress";
   children: ReactNode;
 }) {
-  const icon = { approved: "✓", pending: "◷", rejected: "!", progress: "◌" }[tone];
   return <span className="status-badge" data-slot="badge" data-tone={tone}>
-    <span aria-hidden="true" data-glyph={icon} />{children}
+    <ControlIcon path={statusIcons[tone]} />{children}
   </span>;
 }
 
 export function Disclosure({ label, children }: { label: string; children: ReactNode }) {
   return (
     <Collapsible.Root className="disclosure" data-slot="collapsible">
-      <Collapsible.Trigger className="disclosure-trigger">{label}</Collapsible.Trigger>
+      <Collapsible.Trigger className="disclosure-trigger">
+        <ControlIcon path="m9 6 6 6-6 6" />{label}
+      </Collapsible.Trigger>
       <Collapsible.Content className="intake-block">{children}</Collapsible.Content>
     </Collapsible.Root>
   );
@@ -71,7 +87,7 @@ export function SelectField({ id, value, onChange, options, disabled }: {
     <Select.Root value={value} onValueChange={onChange} disabled={disabled}>
       <Select.Trigger id={id} className="select-trigger" data-slot="select-trigger">
         <Select.Value placeholder="Choose an option" />
-        <Select.Icon aria-hidden="true">⌄</Select.Icon>
+        <Select.Icon><ControlIcon path="m6 9 6 6 6-6" /></Select.Icon>
       </Select.Trigger>
       <Select.Portal>
         <Select.Content className="select-content" position="popper" sideOffset={4}>
@@ -79,7 +95,7 @@ export function SelectField({ id, value, onChange, options, disabled }: {
             {options.map(([key, label]) => (
               <Select.Item className="select-item" key={key} value={key}>
                 <Select.ItemText>{label}</Select.ItemText>
-                <Select.ItemIndicator aria-hidden="true">✓</Select.ItemIndicator>
+                <Select.ItemIndicator><ControlIcon path={statusIcons.approved} /></Select.ItemIndicator>
               </Select.Item>
             ))}
           </Select.Viewport>
@@ -93,18 +109,20 @@ export function IntakeSteps({ active }: { active: "upload" | "review" | "decisio
   return (
     <ol className="intake-steps" aria-label="Application progress">
       {([["upload", "Upload documents"], ["review", "Review details"], ["decision", "Decision"]] as const)
-        .map(([step, label]) => <li key={step} aria-current={active === step ? "step" : undefined}>{label}</li>)}
+        .map(([step, label], index) => <li key={step} aria-current={active === step ? "step" : undefined}>
+          <span className="step-number" data-step={index + 1} aria-hidden="true" />
+          <span>{label}</span>
+        </li>)}
     </ol>
   );
 }
 export function Brand() {
   return (
-    <span className="brand" aria-label="PS-2 Vendor Onboarding">
-      <span className="mark" aria-hidden="true">
-        <i />
-        <i />
-        <i />
-      </span>{" "}
+    <span className="brand">
+      <svg className="mark" aria-hidden="true" viewBox="0 2 32 29" width="30" height="25">
+        <path d="M6.5 10.5 25.5 4v11l-19 6.5zm0 4 19-6.5v11l-19 6.5zm0 4 19-6.5v11l-19 6.5z"
+          strokeWidth="1.75" strokeLinejoin="round" />
+      </svg>
       PS-2
     </span>
   );
@@ -123,15 +141,19 @@ export function WorkspaceShell({
         <Link href="/" aria-label="PS-2 home">
           <Brand />
         </Link>
-        <button
-          type="button"
-          className="menu"
-          aria-expanded={open}
-          aria-controls="workspace-nav"
-          onClick={() => setOpen((expanded) => !expanded)}
-        >
-          Workspace navigation
-        </button>
+        <div className="bar-actions">
+          <button
+            type="button"
+            className="menu"
+            aria-label="Workspace navigation"
+            aria-expanded={open}
+            aria-controls="workspace-nav"
+            onClick={() => setOpen((expanded) => !expanded)}
+          >
+            Menu
+          </button>
+          <ThemeToggle />
+        </div>
       </header>
       <nav
         id="workspace-nav"

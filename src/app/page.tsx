@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { Action, Brand } from "@/components/ui";
 import { DocumentStack } from "@/components/document-stack";
+import { ThemeToggle } from "@/components/theme-toggle";
 export default function HomePage() {
   return (
     <div className="welcome">
       <header className="welcome-header">
         <Brand />
+        <ThemeToggle />
       </header>
       <main className="hero">
         <div className="hero-copy">

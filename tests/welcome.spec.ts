@@ -32,12 +32,15 @@ for (const width of [390, 768, 1440])
     ).toBe(true);
     await page.screenshot({ path: test.info().outputPath("welcome.png") });
     await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name: "Light theme" })).toBeFocused();
+    await page.keyboard.press("Tab");
     await expect(vendor).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(
       page.getByRole("heading", { name: "Vendor Portal", exact: true }),
     ).toBeVisible();
     await page.goto("/");
+    await page.keyboard.press("Tab");
     await page.keyboard.press("Tab");
     await page.keyboard.press("Tab");
     await expect(procurement).toBeFocused();
@@ -90,10 +93,12 @@ test("blocked WebGL and fonts leave both guest workspaces usable by keyboard", a
     page.getByRole("link", { name: "Open Procurement Workspace" }),
   ).toHaveAttribute("href", "/procurement");
   await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Open Vendor Portal" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("button", { name: "Start application" })).toBeVisible();
   await page.goto("/");
+  await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Open Procurement Workspace" })).toBeFocused();
