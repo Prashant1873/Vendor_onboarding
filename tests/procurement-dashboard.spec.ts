@@ -103,3 +103,20 @@ test("the phone filter sheet uses the same status filter and restores focus", as
   await expect(page.getByRole("row", { name: /Marigold Components/ })).toBeVisible();
   await expect(page.getByRole("row", { name: /Blue Iris Trading/ })).toHaveCount(0);
 });
+
+test("procurement paginates owned applications and resets the page on search", async ({ page }) => {
+  const guest = await enter(page, "procurement");
+  await Promise.all(Array.from({ length: 9 }, (_, index) =>
+    seedCase(guest.uid, `Supplier ${index + 1}`, "Approved")));
+  const pages = page.getByRole("navigation", { name: "Case pages" });
+  const suppliers = page.getByRole("link", { name: /^Open case: Supplier/ });
+  await expect(pages).toContainText("Page 1 of 2");
+  await expect(suppliers).toHaveCount(8);
+  await pages.getByRole("button", { name: "Next" }).click();
+  await expect(pages).toContainText("Page 2 of 2");
+  await expect(suppliers).toHaveCount(1);
+  await page.getByRole("searchbox").fill("Supplier 1");
+  await expect(suppliers).toHaveCount(1);
+  await expect(suppliers.first()).toHaveText("Supplier 1");
+  await expect(pages).toBeHidden();
+});

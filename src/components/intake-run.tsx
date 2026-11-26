@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import * as Tabs from "@radix-ui/react-tabs";
-import type { Decision } from "@/lib/decision-model";
+import { findCorrectionTarget, type CorrectionTarget, type Decision } from "@/lib/decision-model";
 import { guestFetch } from "@/lib/guest-client";
 import {
   fields,
@@ -60,7 +60,7 @@ export function IntakeRun({
   vendor: boolean;
   historical?: boolean;
   focusOnMount?: boolean;
-  correctionAction?: ReactNode;
+  correctionAction?: (target?: CorrectionTarget) => ReactNode;
   previousDecision?: ReactNode;
 }) {
   const [data, setData] = useState<Run>();
@@ -220,7 +220,7 @@ export function IntakeRun({
         <div className="decision-summary">
           <p className="decision-reason">{data.notice?.reason ?? primary?.reason}</p>
           {(data.notice?.action || primary?.action) && <p>{data.notice?.action ?? primary?.action}</p>}
-          {correctionAction}
+          {data.notice?.action && correctionAction?.(findCorrectionTarget(primary, revision?.files ?? []))}
           {data.notice?.state === "accepted" && <p className="intake-metadata">Accepted by email provider</p>}
           {data.notice?.state === "failed" && <p className="intake-metadata">Email could not be sent. Your next action is shown above.</p>}
         </div>

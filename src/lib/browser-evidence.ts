@@ -35,6 +35,51 @@ function interruptible<T>(operation: Promise<T>, signal: AbortSignal) {
   });
 }
 
+async function loadBrowserPdf(file: Blob, signal: AbortSignal) {
+  const [pdfjs, bytes] = await Promise.all([import("pdfjs-dist"), file.arrayBuffer()]);
+  signal.throwIfAborted();
+  pdfjs.GlobalWorkerOptions.workerSrc = "/ocr/pdf.worker.min.mjs";
+  return pdfjs.getDocument({
+    data: new Uint8Array(bytes),
+    cMapUrl: "/ocr/cmaps/",
+    cMapPacked: true,
+    standardFontDataUrl: "/ocr/standard_fonts/",
+    wasmUrl: "/ocr/wasm/",
+    enableHWA: false,
+    maxImageSize: 16_000_000,
+  });
+}
+
+export async function renderEvidencePage(file: Blob, number: number, signal: AbortSignal) {
+  const loading = await loadBrowserPdf(file, signal);
+  try {
+    const pdf = await interruptible(loading.promise, signal);
+    const page = await interruptible(pdf.getPage(number), signal);
+    const natural = page.getViewport({ scale: 1 });
+    const viewport = page.getViewport({
+      scale: Math.min(2, 1600 / Math.max(natural.width, natural.height)),
+    });
+    const { canvas, context } = canvasFor(viewport.width, viewport.height);
+    const render = page.render({ canvas, canvasContext: context, viewport });
+    try {
+      await interruptible(render.promise, signal);
+      return await interruptible(new Promise<Blob>((resolve, reject) => {
+        canvas.toBlob((image) => {
+          if (image) resolve(image);
+          else reject(Error("The PDF page could not be rendered."));
+        });
+      }), signal);
+    } finally {
+      render.cancel();
+      page.cleanup();
+      canvas.width = 0;
+      canvas.height = 0;
+    }
+  } finally {
+    await loading.destroy();
+  }
+}
+
 export function createEvidenceReader() {
   let worker: Promise<Worker> | undefined;
 
@@ -114,17 +159,7 @@ export function createEvidenceReader() {
       }
     }
 
-    const pdfjs = await import("pdfjs-dist");
-    pdfjs.GlobalWorkerOptions.workerSrc = "/ocr/pdf.worker.min.mjs";
-    const loading = pdfjs.getDocument({
-      data: new Uint8Array(await file.arrayBuffer()),
-      cMapUrl: "/ocr/cmaps/",
-      cMapPacked: true,
-      standardFontDataUrl: "/ocr/standard_fonts/",
-      wasmUrl: "/ocr/wasm/",
-      enableHWA: false,
-      maxImageSize: 16_000_000,
-    });
+    const loading = await loadBrowserPdf(file, signal);
     const pages: PageTranscript[] = [];
     try {
       const pdf = await interruptible(loading.promise, signal);

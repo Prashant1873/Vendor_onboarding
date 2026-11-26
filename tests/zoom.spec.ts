@@ -3,9 +3,10 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 // Chromium's tabs API applies real browser zoom, including a narrower layout viewport.
-test("both workspaces and unavailable-case recovery at 200% browser zoom", async ({
+test("guided intake, procurement evidence, and case recovery at 200% browser zoom", async ({
   playwright,
 }, testInfo) => {
+  test.slow();
   const extension = testInfo.outputPath("zoom-control");
   await mkdir(extension, { recursive: true });
   await writeFile(
@@ -79,6 +80,30 @@ test("both workspaces and unavailable-case recovery at 200% browser zoom", async
     await expect(
       page.getByText("Submitted applications appear here."),
     ).toBeVisible();
+    await page.getByRole("link", { name: "Open Vendor Portal" }).click();
+    await page.getByRole("link", { name: "Continue application" }).click();
+    await upload.click();
+    await chooser.getByRole("button", { name: "Vendor 1" }).click();
+    for (const checkbox of await chooser.getByRole("checkbox").all()) await checkbox.check();
+    await chooser.getByRole("button", { name: "Use selected files" }).click();
+    await page.getByRole("button", { name: "Review details" }).press("Enter");
+    await expect(page.getByRole("heading", { name: "Review details" })).toBeFocused();
+    await page.getByRole("button", { name: "Submit for review" }).press("Enter");
+    await expect(page.getByRole("heading", { name: "Approved" })).toBeVisible();
+    await page.goto("/procurement");
+    await page.getByRole("link", { name: /Open case: Marigold/ }).click();
+    await expect(page.getByRole("heading", { name: "Approved" })).toBeVisible();
+    await page.getByText("Findings and evidence", { exact: true }).press("Enter");
+    const tabs = page.getByRole("tablist", { name: "Evidence and findings" });
+    await expect(tabs).toBeVisible();
+    await tabs.getByRole("tab", { name: "Evidence" }).press("Enter");
+    await page.getByRole("tabpanel", { name: "Evidence" }).getByRole("listitem")
+      .filter({ hasText: "PAN card.pdf" }).getByRole("button", { name: "Page 1", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "PAN card.pdf · Page 1" })).toBeFocused();
+    await expect(page.getByRole("img", { name: "PAN card.pdf, page 1" })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      await page.evaluate(() => innerWidth),
+    );
     await page.goto("/procurement/cases/00000000000000000000");
     await page.getByRole("link", { name: "Open Vendor Portal" }).click();
     await expect(

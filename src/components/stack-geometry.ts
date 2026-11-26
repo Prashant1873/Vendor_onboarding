@@ -7,7 +7,7 @@ export function documentDrawing() {
   const strokes: Stroke[] = [];
   const gridPoint = (u: number, v: number): Point => [
     276 + u * 0.78 - v * 0.7,
-    179 + u * 0.37 + v * 0.49,
+    161 + u * 0.37 + v * 0.49,
   ];
   for (let offset = 0; offset <= 360; offset += 24) {
     const color = offset % 96 === 0 ? "#4a75b7" : "#294875";

@@ -16,7 +16,7 @@ import {
   type IntakeFile,
   type Candidate,
 } from "@/lib/intake-model";
-import type { CorrectionTarget } from "@/lib/case-access";
+import type { CorrectionTarget } from "@/lib/decision-model";
 import { Action, Alert, Disclosure, IntakeSteps, SelectField, StatusBadge } from "./ui";
 import { VendorDesktop } from "./vendor-desktop";
 
@@ -395,7 +395,7 @@ export function VendorIntake({
           {!!progress.length && (
             <ul className="intake-list" aria-label="Upload progress">
               {progress.map((item) => (
-                <li key={item.id} className="intake-row">
+                <li key={item.id} className="intake-row" data-upload-error={item.error || undefined}>
                   <div><strong>{item.name}</strong><p>{item.status}</p></div>
                   {item.error && <div className="intake-actions">
                     <Action secondary disabled={busy} aria-label={`Retry ${item.name}`} onClick={() => {
@@ -412,7 +412,10 @@ export function VendorIntake({
             </ul>
           )}
           {!!review.files.length && !correctionId && (
-            <ul className="intake-list" aria-label="Uploaded evidence">{review.files.map((file) => fileRow(file))}</ul>
+            <div className="intake-block">
+              <p>{review.files.length} {review.files.length === 1 ? "file" : "files"} ready</p>
+              <ul className="intake-list" aria-label="Uploaded evidence">{review.files.map((file) => fileRow(file))}</ul>
+            </div>
           )}
           {correctionId && (
             <Disclosure label="Other evidence and details">

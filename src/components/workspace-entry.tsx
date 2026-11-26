@@ -12,6 +12,7 @@ import { VendorIntake } from "./vendor-intake";
 import { IntakeRun } from "./intake-run";
 import { ProcurementCases } from "./procurement-cases";
 import type { CaseHistory } from "@/lib/case-access";
+import type { CorrectionTarget } from "@/lib/decision-model";
 import type { ProcurementCase } from "@/lib/procurement-cases";
 
 type View =
@@ -29,7 +30,7 @@ export function WorkspaceEntry({
   const [view, setView] = useState<View>({ kind: "loading" });
   const [attempt, retry] = useState(0);
   const [saving, setSaving] = useState(false);
-  const [correction, setCorrection] = useState<{ runId: string; id: string }>();
+  const [correction, setCorrection] = useState<{ runId: string; id: string; target?: CorrectionTarget }>();
   const [correctionError, setCorrectionError] = useState("");
   const [selectedRun, setSelectedRun] = useState("");
   const [submittedRun, setSubmittedRun] = useState("");
@@ -94,7 +95,7 @@ export function WorkspaceEntry({
     };
   }, [path, attempt, caseId, vendor]);
 
-  async function openCorrection(record: CaseHistory) {
+  async function openCorrection(record: CaseHistory, target?: CorrectionTarget) {
     if (pending.current || !record.runId) return;
     pending.current = true;
     setSaving(true);
@@ -106,7 +107,7 @@ export function WorkspaceEntry({
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Unable to open the correction.");
-      setCorrection({ runId: record.runId, id: result.correctionId });
+      setCorrection({ runId: record.runId, id: result.correctionId, target });
     } catch (error) {
       setCorrectionError(error instanceof Error ? error.message : "Unable to open the correction.");
     } finally {
@@ -172,14 +173,14 @@ export function WorkspaceEntry({
     const past = history.find(({ runId }) => runId === selectedRun && runId !== record?.runId);
     const published = record?.currentDecision;
     const correctionId = record?.runId === correction?.runId ? correction?.id ?? record?.correctionId : record?.correctionId;
-    const correctionAction = vendor && record && published?.action && published.runId === record.runId && !correctionId && !past && (
+    const correctionAction = vendor && record && !correctionId && !past ? (target?: CorrectionTarget) => (
       <div className="intake-block">
-        <Action disabled={saving} onClick={() => void openCorrection(record)}>
-          {saving ? "Opening correction…" : published.correctionTarget && "fileId" in published.correctionTarget ? "Replace document" : "Correct details"}
+        <Action disabled={saving} onClick={() => void openCorrection(record, target)}>
+          {saving ? "Opening correction…" : target && "fileId" in target ? "Replace document" : "Correct details"}
         </Action>
         {correctionError && <Alert>{correctionError}</Alert>}
       </div>
-    );
+    ) : undefined;
     const previousDecision = published && published.runId !== record?.runId && (
       <aside className="intake-block previous-decision" aria-label="Previous decision">
         <h3>Previous decision · {published.status}</h3>
@@ -196,7 +197,7 @@ export function WorkspaceEntry({
               key={correctionId ?? record.id}
               caseId={record.id}
               correctionId={correctionId}
-              correctionTarget={published?.correctionTarget}
+              correctionTarget={(correction?.runId === record.runId ? correction?.target : undefined) ?? published?.correctionTarget}
               submitted={submitted}
             />
           )}

@@ -6,6 +6,7 @@ import { verifyGuest } from "../src/lib/firebase-server";
 import { requireOwnedFile } from "../src/lib/case-access";
 import {
   createFileGetHandler,
+  deliverOwnedFile,
   type FileDeliveryOptions,
 } from "../src/lib/file-delivery";
 import {
@@ -14,6 +15,34 @@ import {
   seedOwnedRecords,
   services,
 } from "./seed-private-records";
+
+test("cloud PDF previews return generation-pinned private bytes when requested", async () => {
+  const file = {
+    objectPath: "cases/synthetic/files/example",
+    contentType: "application/pdf",
+    filename: "example.pdf",
+    generation: "12345",
+  };
+  const bytes = Buffer.from("%PDF-1.4\nSynthetic fixture");
+  const delivery = {
+    mode: "cloud" as const,
+    download: async (path: string, generation?: string) => {
+      expect(path).toBe(file.objectPath);
+      expect(generation).toBe(file.generation);
+      return bytes;
+    },
+    sign: async () => "https://example.invalid/signed-fixture",
+  };
+  const preview = await deliverOwnedFile({ ...file, preview: true }, delivery, true);
+  expect(preview.headers.get("Content-Type")).toBe("application/pdf");
+  expect(preview.headers.get("Content-Disposition")).toContain("inline");
+  expect(preview.headers.get("Cache-Control")).toBe("private, no-store");
+  expect(preview.headers.get("Vary")).toContain("Accept");
+  expect(Buffer.from(await preview.arrayBuffer())).toEqual(bytes);
+  const ordinary = await deliverOwnedFile(file, delivery, true);
+  expect(await ordinary.json()).toMatchObject({ url: "https://example.invalid/signed-fixture" });
+});
+
 test("private bytes locally and a bounded cloud URL only after ownership checks", async ({
   page,
   browser,

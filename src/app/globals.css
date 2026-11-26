@@ -215,13 +215,6 @@ dd {
   gap: 18px;
   box-shadow: 0 16px 40px rgb(0 0 0 / 16%);
 }
-.status {
-  color: var(--accent-hover);
-  font:
-    12px/18px "Departure Mono",
-    monospace;
-  text-transform: uppercase;
-}
 .alert {
   padding: 12px 16px;
   color: #ffbdc2;
@@ -373,6 +366,10 @@ dd {
 .intake-local-file input::file-selector-button { margin-inline-end: 8px; }
 .intake-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .intake-list > li { padding: 8px 12px; border: 1px solid var(--divider); border-radius: 6px; }
+.intake-list > [data-upload-error] {
+  border-color: #8b5a6e;
+  background: #372432;
+}
 .intake-list summary, .intake-sources summary {
   min-height: 44px;
   align-content: center;
@@ -684,7 +681,8 @@ dd {
 
 .run-document {
   width: 100%;
-  min-height: 24rem;
+  max-height: 34rem;
+  object-fit: contain;
   background: white;
 }
 .evidence-preview {

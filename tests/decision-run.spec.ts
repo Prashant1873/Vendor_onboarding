@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { writeFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { processIntakeRun } from "../src/lib/intake-recovery";
 import { RecoveryTimeout } from "../src/lib/recovery-providers";
@@ -145,9 +146,7 @@ for (const name of [
   "recoveredScan",
   "unreadableScan",
 ] as const) {
-  test(`ordinary run records outcome and notice policy for ${name}`, async ({
-    page,
-  }) => {
+  test(`ordinary run records outcome and notice policy for ${name}`, async ({ page }, testInfo) => {
     const { guest, record, runId, path, expected } = await submitFixture(
       page,
       name,
@@ -171,7 +170,7 @@ for (const name of [
     });
     expect(complete.ok(), await complete.text()).toBe(true);
     const response = await page.request.get(path, { headers: guest.headers });
-    const { decision, attempts, events } = await response.json();
+    const { run, decision, attempts, events } = await response.json();
     expect(decision.status).toBe(expected.status);
     expect(
       attempts.map(({ provider }: { provider: string }) => provider),
@@ -224,6 +223,16 @@ for (const name of [
         }),
       );
     }
+    await writeFile(testInfo.outputPath("decision.json"), JSON.stringify({
+      caseId: record.id,
+      runId,
+      revisionId: run.revisionId,
+      status: decision.status,
+      finding,
+      recovery: attempts.map(({ id, provider, fileId, page, state }: {
+        id: string; provider: string; fileId: string; page: number; state: string;
+      }) => ({ id, provider, fileId, page, state })),
+    }, null, 2));
   });
 }
 

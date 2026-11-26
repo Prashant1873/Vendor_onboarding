@@ -13,6 +13,7 @@ export function RunEvidence({ caseId, runId, revisionId, source, candidates, onC
   caseId: string; runId: string; revisionId: string; source: SelectedEvidence; candidates: Candidate[]; onClose: () => void;
 }) {
   const [url, setUrl] = useState<string>();
+  const [preview, setPreview] = useState<string>();
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -25,31 +26,50 @@ export function RunEvidence({ caseId, runId, revisionId, source, candidates, onC
   }, [source]);
   useEffect(() => {
     const controller = new AbortController();
-    let objectUrl: string | undefined;
+    const { signal } = controller;
+    const objectUrls: string[] = [];
+    function makeUrl(blob: Blob) {
+      const objectUrl = URL.createObjectURL(blob);
+      objectUrls.push(objectUrl);
+      return objectUrl;
+    }
     async function load() {
       try {
-        const response = await guestFetch(path, { signal: controller.signal });
+        const response = await guestFetch(path, {
+          signal,
+          headers: contentType === "application/pdf" ? { Accept: "application/pdf" } : undefined,
+        });
         if (!response.ok) throw new Error("Evidence unavailable");
+        let original: Blob | undefined;
+        let sourceUrl: string;
         if (response.headers.get("Content-Type")?.includes("application/json")) {
-          const signed = (await response.json()).url;
-          if (!controller.signal.aborted) setUrl(signed);
+          sourceUrl = (await response.json()).url;
         } else {
-          const blob = await response.blob();
-          if (controller.signal.aborted) return;
-          objectUrl = URL.createObjectURL(blob);
-          setUrl(objectUrl);
+          original = await response.blob();
+          if (signal.aborted) return;
+          sourceUrl = makeUrl(original);
         }
+        if (signal.aborted) return;
+        setUrl(sourceUrl);
+        if (contentType !== "application/pdf") {
+          setPreview(sourceUrl);
+          return;
+        }
+        const { renderEvidencePage } = await import("@/lib/browser-evidence");
+        if (!original) throw Error("The authorized PDF could not be loaded for preview.");
+        const page = await renderEvidencePage(original, pageNumber, signal);
+        if (!signal.aborted) setPreview(makeUrl(page));
       } catch {
-        if (!controller.signal.aborted) setFailed(true);
+        if (!signal.aborted) setFailed(true);
       }
     }
     void load();
     return () => {
       controller.abort();
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      objectUrls.forEach((objectUrl) => URL.revokeObjectURL(objectUrl));
     };
-  }, [path, retry]);
-  const preview = url && contentType === "application/pdf" ? `${url}#page=${pageNumber}` : url;
+  }, [path, contentType, pageNumber, retry]);
+  const original = url && contentType === "application/pdf" ? `${url}#page=${pageNumber}` : url;
   const excerpts = candidates.filter(({ source }) => source.fileId === fileId && source.generation === generation && source.page === pageNumber);
   return (
     <motion.div className="intake-block evidence-preview"
@@ -66,15 +86,20 @@ export function RunEvidence({ caseId, runId, revisionId, source, candidates, onC
       <p className="intake-metadata">Revision {revisionId}</p>
       {failed ? (
         <>
-          <Alert>Unable to open the evidence. Try again.</Alert>
-          <Action secondary onClick={() => { setFailed(false); setRetry((value) => value + 1); }}>Retry evidence</Action>
+          <Alert>{original ? "Unable to render the preview." : "Unable to open the evidence."}</Alert>
+          <Action secondary onClick={() => {
+            setFailed(false);
+            setPreview(undefined);
+            setUrl(undefined);
+            setRetry((value) => value + 1);
+          }}>Retry evidence</Action>
         </>
       ) : preview ? (
-        <>
-          <iframe src={preview} className="run-document" referrerPolicy="no-referrer" title={`${name}, page ${pageNumber}`} />
-          <a href={preview} target="_blank" rel="noreferrer">Open source document</a>
-        </>
+        // eslint-disable-next-line @next/next/no-img-element -- The preview is an authorized file or locally rendered Blob.
+        <img src={preview} className="run-document" referrerPolicy="no-referrer"
+          alt={`${name}, page ${pageNumber}`} onError={() => setFailed(true)} />
       ) : <p role="status">Loading evidence…</p>}
+      {original && <a href={original} target="_blank" rel="noreferrer">Open source document</a>}
       {excerpts.map(({ field, source }, index) => (
         <blockquote key={`${field}-${index}`} className="intake-excerpt">
           <strong>{fields[field]}</strong> {source.excerpt}

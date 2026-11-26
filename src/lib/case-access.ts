@@ -1,7 +1,6 @@
 import type { Firestore } from "firebase-admin/firestore";
-import type { Decision, DecisionStatus } from "./decision-model";
+import { findCorrectionTarget, type CorrectionTarget, type Decision, type DecisionStatus } from "./decision-model";
 import type { IntakeRevision } from "./intake-revision";
-import { fields, type IntakeField } from "./intake-model";
 import { CaseUnavailableError } from "./firebase-server";
 export { CaseUnavailableError };
 export function isRecordId(id: unknown): id is string {
@@ -26,8 +25,6 @@ export async function requireOwnedCase(
   const runId = record.get("currentRunId");
   return { id: record.id, status: status as "draft" | "submitted", ...(isRecordId(runId) ? { runId } : {}) };
 }
-
-export type CorrectionTarget = { fileId: string } | { field: IntakeField };
 
 export type CaseHistory = {
   id: string;
@@ -72,19 +69,9 @@ export async function loadCaseHistory(db: Firestore, uid: string, caseId: string
     const primary = decision?.findings.find(({ id }) => id === decision.primaryFindingId);
     const savedNotice = notice?.get("caseId") === caseId && notice?.get("runId") === publishedRun && notice?.get("revisionId") === publishedRevision
       ? notice : undefined;
-    let correctionTarget: CorrectionTarget | undefined;
-    if (primary && savedNotice?.get("action")) {
-      const revision = revisions.docs.find(({ id }) => id === publishedRevision);
-      const files = (revision?.get("files") ?? []) as IntakeRevision["files"];
-      const source = primary.sources.find((source) => source.kind === "document" &&
-        files.some(({ id, generation }) => id === source.fileId && generation === source.generation));
-      const submitted = primary.sources.find((source) => source.kind === "submitted");
-      const codeField = primary.code.split("-")[0];
-      const field = submitted?.field ?? (Object.hasOwn(fields, codeField) ? codeField as IntakeField : undefined);
-      const replace = primary.result === "unreadable" || primary.code.startsWith("bank-") || !field;
-      if (replace && source?.kind === "document") correctionTarget = { fileId: source.fileId };
-      else if (field) correctionTarget = { field };
-    }
+    const revision = revisions.docs.find(({ id }) => id === publishedRevision);
+    const files = (revision?.get("files") ?? []) as IntakeRevision["files"];
+    const correctionTarget = savedNotice?.get("action") ? findCorrectionTarget(primary, files) : undefined;
     const correctionId = record.get("correction.runId") === runId && record.get("correction.revisionId") === revisionId
       ? record.get("correction.id") as string | undefined : undefined;
     return {

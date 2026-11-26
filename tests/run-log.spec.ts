@@ -57,10 +57,13 @@ test("native evidence produces the same persisted timeline and Run Log and opens
   await sourceLink.click();
   const source = page.getByRole("heading", { name: "PAN card.pdf · Page 1" });
   await expect(source).toBeFocused();
-  await expect(page.locator("iframe[title='PAN card.pdf, page 1']")).toHaveAttribute("src", /#page=1$/);
+  await expect(page.getByRole("img", { name: "PAN card.pdf, page 1" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open source document" })).toHaveAttribute("href", /#page=1$/);
   await page.getByRole("button", { name: "Close source" }).click();
   await expect(sourceLink).toBeFocused();
   const query = new URLSearchParams({ run: record.runId, revision: record.revisionId, generation: pan.generation, page: "2" });
-  const wrongPage = await page.request.get(`${casePath}/files/${pan.id}?${query}`, { headers: guest.headers });
+  const wrongPage = await page.request.get(`${casePath}/files/${pan.id}?${query}`, {
+    headers: { ...guest.headers, Accept: "application/pdf" },
+  });
   expect(wrongPage.status()).toBe(404);
 });
