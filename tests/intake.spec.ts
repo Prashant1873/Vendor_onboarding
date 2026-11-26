@@ -68,7 +68,7 @@ test("vendor reviews native PDF evidence, saves a correction and submits the imm
     "Marigold Components Pvt Ltd",
   );
   await page.getByRole("button", { name: "Submit for review" }).click();
-  await expect(page.getByText("Evidence review is ready.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Approved" })).toBeVisible();
   const record = await services().db.doc(`cases/${owner.caseId}`).get();
   const revision = await record.ref
     .collection("revisions")
@@ -85,7 +85,7 @@ test("vendor reviews native PDF evidence, saves a correction and submits the imm
     ]),
   );
   await page.reload();
-  await expect(page.getByText("Evidence review is ready.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Approved" })).toBeVisible();
   const foreign = await browser.newPage({
     baseURL: process.env.PS2_TEST_ORIGIN,
   });

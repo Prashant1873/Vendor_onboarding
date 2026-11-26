@@ -35,7 +35,8 @@ test("procurement filters owned cases and reflects a new decision while the list
   await search.fill(rejected.record.id.toLowerCase());
   await expect(page.getByRole("row", { name: /Blue Iris Trading/ })).toBeVisible();
   await expect(page.getByRole("row", { name: /Marigold Components/ })).toHaveCount(0);
-  await status.selectOption("Pending");
+  await status.click();
+  await page.getByRole("option", { name: "Pending" }).click();
   await expect(page.getByText("No matching cases.")).toBeVisible();
   await page.getByRole("button", { name: "Clear filters" }).click();
   await search.fill("mArIgOlD");
@@ -59,9 +60,17 @@ test("procurement filters owned cases and reflects a new decision while the list
   await row.getByRole("link", { name: "Open case" }).click();
   await expect(page).toHaveURL(new RegExp(`/procurement/cases/${pending.record.id}$`));
   await expect(page.getByRole("status").filter({ hasText: /^Approved$/ })).toBeVisible();
-  await page.getByLabel("Revision history").selectOption(pending.run.id);
+  await page.locator("summary").filter({ hasText: /^Revision history$/ }).click();
+  const history = page.getByLabel("Revision history");
+  await history.selectOption(pending.run.id);
   await expect(page.getByText("Pending", { exact: true })).toBeVisible();
   await expect(page.getByText("Marigold Components finding", { exact: true })).toBeVisible();
+  await history.focus();
+  await page.waitForResponse((response) => response.url().endsWith(`/api/cases/${pending.record.id}`));
+  await expect(history).toBeFocused();
+  await expect(history).toHaveValue(pending.run.id);
+  await page.getByRole("link", { name: "Back to cases" }).click();
+  await expect(page.getByRole("row", { name: /Marigold Components/ }).getByRole("link", { name: "Open case" })).toBeFocused();
   expect(mutations).toEqual([]);
 
   const foreign = await browser.newPage({ baseURL: process.env.PS2_TEST_ORIGIN });
@@ -74,4 +83,23 @@ test("procurement filters owned cases and reflects a new decision while the list
   } finally {
     await foreign.close();
   }
+});
+
+test("the phone filter sheet uses the same status filter and restores focus", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  const guest = await enter(page, "procurement");
+  await seedCase(guest.uid, "Marigold Components", "Pending");
+  await seedCase(guest.uid, "Blue Iris Trading", "Rejected");
+  const trigger = page.getByRole("button", { name: "Filters", exact: false });
+  await trigger.focus();
+  await page.keyboard.press("Enter");
+  const sheet = page.getByRole("dialog", { name: "Filter cases" });
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole("combobox", { name: "Status" }).press("Enter");
+  await page.getByRole("option", { name: "Pending" }).click();
+  await sheet.getByRole("button", { name: "Done" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(trigger).toBeFocused();
+  await expect(page.getByRole("row", { name: /Marigold Components/ })).toBeVisible();
+  await expect(page.getByRole("row", { name: /Blue Iris Trading/ })).toHaveCount(0);
 });

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { guestFetch } from "@/lib/guest-client";
 import { fields, type Candidate, type EvidenceType } from "@/lib/intake-model";
 import type { RunEvidenceTarget } from "@/lib/run-events";
@@ -8,13 +9,14 @@ import { Action, Alert } from "./ui";
 
 export type SelectedEvidence = RunEvidenceTarget & { name: string; contentType: EvidenceType };
 
-export function RunEvidence({ caseId, runId, revisionId, source, candidates }: {
-  caseId: string; runId: string; revisionId: string; source: SelectedEvidence; candidates: Candidate[];
+export function RunEvidence({ caseId, runId, revisionId, source, candidates, onClose }: {
+  caseId: string; runId: string; revisionId: string; source: SelectedEvidence; candidates: Candidate[]; onClose: () => void;
 }) {
   const [url, setUrl] = useState<string>();
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
+  const reducedMotion = useReducedMotion();
   const { fileId, generation, page: pageNumber, name, contentType } = source;
   const params = new URLSearchParams({ run: runId, revision: revisionId, generation, page: String(pageNumber) });
   const path = `/api/cases/${caseId}/files/${fileId}?${params}`;
@@ -50,8 +52,17 @@ export function RunEvidence({ caseId, runId, revisionId, source, candidates }: {
   const preview = url && contentType === "application/pdf" ? `${url}#page=${pageNumber}` : url;
   const excerpts = candidates.filter(({ source }) => source.fileId === fileId && source.generation === generation && source.page === pageNumber);
   return (
-    <div className="intake-block">
-      <h4 ref={heading} tabIndex={-1}>{name} · Page {pageNumber}</h4>
+    <motion.div className="intake-block evidence-preview"
+      initial={reducedMotion ? false : { x: -12, opacity: 0 }}
+      animate={{ x: 0, opacity: 1 }}
+      transition={reducedMotion ? { duration: 0 } : {
+        x: { type: "spring", visualDuration: 0.26, bounce: 0 },
+        opacity: { duration: 0.16 },
+      }}>
+      <div className="intake-row">
+        <h4 ref={heading} tabIndex={-1}>{name} · Page {pageNumber}</h4>
+        <Action secondary onClick={onClose}>Close source</Action>
+      </div>
       <p className="intake-metadata">Revision {revisionId}</p>
       {failed ? (
         <>
@@ -69,6 +80,6 @@ export function RunEvidence({ caseId, runId, revisionId, source, candidates }: {
           <strong>{fields[field]}</strong> {source.excerpt}
         </blockquote>
       ))}
-    </div>
+    </motion.div>
   );
 }

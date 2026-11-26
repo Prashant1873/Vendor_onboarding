@@ -66,7 +66,7 @@ export function VendorIntake({
   caseId: string;
   correctionId?: string;
   correctionTarget?: CorrectionTarget;
-  submitted: () => void;
+  submitted: (runId: string) => void;
 }) {
   const path = `/api/cases/${caseId}/intake${correctionId ? `?correction=${encodeURIComponent(correctionId)}` : ""}`;
   const controller = useRef<AbortController | null>(null);
@@ -269,7 +269,7 @@ export function VendorIntake({
         const encoded = JSON.stringify(payload);
         if (submissionKey.current?.payload !== encoded)
           submissionKey.current = { payload: encoded, id: crypto.randomUUID() };
-        await responseData(
+        const receipt = await responseData<{ runId: string }>(
           await guestFetch(
             `/api/cases/${caseId}/submit`,
             json(
@@ -279,7 +279,7 @@ export function VendorIntake({
             ),
           ),
         );
-        submitted();
+        submitted(receipt.runId);
       } else {
         const saved = await responseData<IntakeReview>(
           await guestFetch(

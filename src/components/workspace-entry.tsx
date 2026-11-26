@@ -32,6 +32,7 @@ export function WorkspaceEntry({
   const [correction, setCorrection] = useState<{ runId: string; id: string }>();
   const [correctionError, setCorrectionError] = useState("");
   const [selectedRun, setSelectedRun] = useState("");
+  const [submittedRun, setSubmittedRun] = useState("");
   const [refreshError, setRefreshError] = useState(false);
   const pending = useRef(false);
   const router = useRouter();
@@ -114,7 +115,8 @@ export function WorkspaceEntry({
     }
   }
 
-  function submitted() {
+  function submitted(runId: string) {
+    setSubmittedRun(runId);
     setCorrection(undefined);
     setSelectedRun("");
     retry((value) => value + 1);
@@ -170,6 +172,21 @@ export function WorkspaceEntry({
     const past = history.find(({ runId }) => runId === selectedRun && runId !== record?.runId);
     const published = record?.currentDecision;
     const correctionId = record?.runId === correction?.runId ? correction?.id ?? record?.correctionId : record?.correctionId;
+    const correctionAction = vendor && record && published?.action && published.runId === record.runId && !correctionId && !past && (
+      <div className="intake-block">
+        <Action disabled={saving} onClick={() => void openCorrection(record)}>
+          {saving ? "Opening correction…" : published.correctionTarget && "fileId" in published.correctionTarget ? "Replace document" : "Correct details"}
+        </Action>
+        {correctionError && <Alert>{correctionError}</Alert>}
+      </div>
+    );
+    const previousDecision = published && published.runId !== record?.runId && (
+      <aside className="intake-block previous-decision" aria-label="Previous decision">
+        <h3>Previous decision · {published.status}</h3>
+        <p>{published.reason}</p>
+        <p className="intake-metadata">Revision {published.revisionId}</p>
+      </aside>
+    );
     if (caseId && record)
       body = (
         <>
@@ -183,42 +200,38 @@ export function WorkspaceEntry({
               submitted={submitted}
             />
           )}
-          {vendor && published?.action && published.runId === record.runId && !correctionId && !past && (
-            <Action disabled={saving} onClick={() => void openCorrection(record)}>
-              {saving ? "Opening correction…" : published.correctionTarget && "fileId" in published.correctionTarget ? "Replace document" : "Correct details"}
-            </Action>
-          )}
-          {correctionError && <Alert>{correctionError}</Alert>}
-          {!!history.length && !correctionId && (
-            <div className="intake-block intake-field">
-              <label htmlFor="revision-history">Revision history</label>
-              <select id="revision-history" value={past?.runId ?? ""} onChange={(event) => setSelectedRun(event.target.value)}>
-                <option value="">Latest revision</option>
-                {history.filter(({ runId }) => runId !== record.runId).map(({ runId, revisionId, status }) => (
-                  <option key={runId} value={runId}>{status ?? "Processing"} · {revisionId}</option>
-                ))}
-              </select>
-            </div>
-          )}
-          {!past && published && published.runId !== record.runId && (
-            <div className="intake-block" aria-label="Previous decision">
-              <h3>Previous decision · {published.status}</h3>
-              <p>Revision {published.revisionId}</p>
-              <p>{published.reason}</p>
-              {published.action && <p>{published.action}</p>}
-            </div>
-          )}
           {record.runId && (
-            <div hidden={Boolean(past || correctionId)}>
-              <IntakeRun key={record.runId} caseId={record.id} runId={record.runId} vendor={vendor} />
+            <div className="case-run" hidden={Boolean(past || correctionId)}>
+              <IntakeRun key={record.runId} caseId={record.id} runId={record.runId} vendor={vendor}
+                focusOnMount={submittedRun === record.runId}
+                correctionAction={correctionAction} previousDecision={previousDecision} />
             </div>
           )}
           {past && <IntakeRun key={past.runId} caseId={record.id} runId={past.runId} vendor={false} historical />}
+          {history.length > 1 && !correctionId && (
+            <details className="run-disclosure">
+              <summary>Revision history</summary>
+              <div className="intake-field history-control">
+                <label htmlFor="revision-history">Revision history</label>
+                <select id="revision-history" value={past?.runId ?? ""} onChange={(event) => setSelectedRun(event.target.value)}>
+                  <option value="">Latest revision</option>
+                  {history.filter(({ runId }) => runId !== record.runId).map(({ runId, revisionId, status }) => (
+                    <option key={runId} value={runId}>{status ?? "Processing"} · {revisionId}</option>
+                  ))}
+                </select>
+              </div>
+            </details>
+          )}
           {vendor && record.runId && !correctionId && (
             <Action secondary asChild>
               <Link href={"/procurement/cases/" + record.id}>
                 View in Procurement Workspace
               </Link>
+            </Action>
+          )}
+          {!vendor && (
+            <Action secondary asChild>
+              <Link href={`/procurement#case-${record.id}`}>Back to cases</Link>
             </Action>
           )}
         </>

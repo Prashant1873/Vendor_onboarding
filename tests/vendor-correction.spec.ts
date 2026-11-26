@@ -115,6 +115,7 @@ test("Vendor’s Desktop supports a same-case Pending to Approved correction", a
   const current = await record.collection("revisions").doc(updated.get("currentRevisionId")).get();
   expect(current.get("files")).not.toEqual(expect.arrayContaining([expect.objectContaining({ id: cheque.id })]));
   expect(current.get("files")).toEqual(expect.arrayContaining([expect.objectContaining({ name: "Bank letter for Vendor 3.pdf" })]));
+  await page.locator("summary").filter({ hasText: /^Revision history$/ }).click();
   await page.getByLabel("Revision history").selectOption(runId);
   await expect(page.getByText("Pending", { exact: true })).toBeVisible();
   const historyQuery = new URLSearchParams({ run: runId, revision: revisionId, generation: cheque.generation, page: "1" });

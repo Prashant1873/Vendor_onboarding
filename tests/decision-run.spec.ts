@@ -80,6 +80,8 @@ test("complete company receives a saved Approved decision in both workspaces", a
   await expect(approved).toBeVisible();
   await page.goto(`/procurement/cases/${caseId}`);
   await expect(approved).toBeVisible();
+  await expect(page.getByText("Simulated bank verification", { exact: false }).first()).toBeHidden();
+  await page.getByText("Findings and evidence", { exact: true }).click();
   await expect(
     page.getByText("Simulated bank verification", { exact: false }).first(),
   ).toBeVisible();

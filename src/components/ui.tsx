@@ -47,7 +47,7 @@ export function StatusBadge({
 }) {
   const icon = { approved: "✓", pending: "◷", rejected: "!", progress: "◌" }[tone];
   return <span className="status-badge" data-slot="badge" data-tone={tone}>
-    <span aria-hidden="true">{icon}</span>{children}
+    <span aria-hidden="true" data-glyph={icon} />{children}
   </span>;
 }
 
