@@ -3,17 +3,15 @@ import {
   privateJson,
   withGuest,
 } from "@/lib/firebase-server";
+import { listProcurementCases } from "@/lib/procurement-cases";
 export const runtime = "nodejs";
 export function GET(request: Request) {
   return withGuest(request, async (uid) => {
-    const query = getFirebaseServices()
-      .db.collection("cases")
-      .where("ownerUid", "==", uid)
-      .where("status", "==", "submitted")
-      .limit(1);
-    const [record] = (await query.get()).docs;
+    const cases = await listProcurementCases(getFirebaseServices().db, uid);
+    const [record] = cases;
     return privateJson({
       case: record ? { id: record.id, status: "submitted" } : null,
+      cases,
     });
   });
 }

@@ -10,12 +10,14 @@ import {
 import { Action, Alert, WorkspaceShell } from "./ui";
 import { VendorIntake } from "./vendor-intake";
 import { IntakeRun } from "./intake-run";
+import { ProcurementCases } from "./procurement-cases";
 import type { CaseHistory } from "@/lib/case-access";
+import type { ProcurementCase } from "@/lib/procurement-cases";
 
 type View =
   | { kind: "loading" | "unavailable" }
   | { kind: "error"; message: string }
-  | { kind: "ready"; record: CaseHistory | null };
+  | { kind: "ready"; record: CaseHistory | null; cases: ProcurementCase[] };
 export function WorkspaceEntry({
   workspace,
   caseId,
@@ -30,6 +32,7 @@ export function WorkspaceEntry({
   const [correction, setCorrection] = useState<{ runId: string; id: string }>();
   const [correctionError, setCorrectionError] = useState("");
   const [selectedRun, setSelectedRun] = useState("");
+  const [refreshError, setRefreshError] = useState(false);
   const pending = useRef(false);
   const router = useRouter();
   const path = caseId
@@ -40,7 +43,12 @@ export function WorkspaceEntry({
   useEffect(() => {
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let hasView = false;
     async function read() {
+      if (hasView && document.hidden) {
+        timer = setTimeout(read, 2000);
+        return;
+      }
       try {
         const result = await guestFetch(path, { signal: controller.signal });
         if (caseId && [401, 404].includes(result.status)) {
@@ -51,16 +59,23 @@ export function WorkspaceEntry({
         const data = await result.json();
         const record: CaseHistory | null = caseId || !vendor ? data.case : data.draft;
         if (!controller.signal.aborted) {
+          setRefreshError(false);
           setView({
             kind: "ready",
             record,
+            cases: data.cases ?? [],
           });
-          if (caseId && record?.revisionId) timer = setTimeout(read, 2500);
+          hasView = true;
+          if (!vendor || (caseId && record?.revisionId)) timer = setTimeout(read, 2000);
         }
       } catch (error) {
         if (controller.signal.aborted) return;
         if (caseId && error instanceof SessionExpiredError)
           setView({ kind: "unavailable" });
+        else if (hasView && !(error instanceof SessionExpiredError)) {
+          setRefreshError(true);
+          timer = setTimeout(read, 2000);
+        }
         else
           setView({
             kind: "error",
@@ -206,7 +221,7 @@ export function WorkspaceEntry({
               <IntakeRun key={record.runId} caseId={record.id} runId={record.runId} vendor={vendor} />
             </div>
           )}
-          {past && <IntakeRun key={past.runId} caseId={record.id} runId={past.runId} vendor={false} />}
+          {past && <IntakeRun key={past.runId} caseId={record.id} runId={past.runId} vendor={false} historical />}
           {vendor && (
             <Action secondary asChild>
               <Link href={"/procurement/cases/" + record.id}>
@@ -238,24 +253,15 @@ export function WorkspaceEntry({
           )}
         </>
       );
-    else if (record)
-      body = (
-        <>
-          <h2>Submitted application</h2>
-          <p>{record.id}</p>
-          <Action asChild>
-            <Link href={"/procurement/cases/" + record.id}>Open case</Link>
-          </Action>
-        </>
-      );
-    else
-      body = (
-        <>
-          <h2>No submitted applications yet</h2>
-          <p>Submitted applications appear here.</p>
-          {vendorLink}
-        </>
-      );
+    else body = <ProcurementCases cases={view.cases} />;
   }
-  return <WorkspaceShell workspace={workspace}>{body}</WorkspaceShell>;
+  return <WorkspaceShell workspace={workspace}>
+    {view.kind === "ready" && refreshError && (
+      <div>
+        <Alert>Unable to refresh this workspace. Showing the last saved view.</Alert>
+        <Action secondary onClick={() => retry((value) => value + 1)}>Refresh workspace</Action>
+      </div>
+    )}
+    {body}
+  </WorkspaceShell>;
 }
