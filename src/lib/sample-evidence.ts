@@ -87,6 +87,17 @@ export const sampleFolders = [
   ],
 ];
 
+export const sampleReplacement: SampleEvidence = {
+  name: "Bank letter for Vendor 3.pdf",
+  lines: [
+    "Bank Letter",
+    "Account Holder: Marigold Components Private Limited",
+    "Account Number: 120100000333",
+    "IFSC: TEST0000003",
+    "Issue Date: 2026-10-20",
+  ],
+};
+
 export function samplePdf(lines: string[]) {
   const escape = (line: string) => line.replace(/[\\()]/g, "\\$&");
   const commands = [

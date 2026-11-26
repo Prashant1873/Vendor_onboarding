@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import type { Decision } from "@/lib/decision-model";
 import { guestFetch } from "@/lib/guest-client";
 import {
@@ -15,6 +15,7 @@ import { Action, Alert } from "./ui";
 type Run = {
   run: { id: string; stage: string; revisionId?: string };
   decision?: Decision;
+  notice?: { reason: string; action?: string };
   revision?: {
     values: IntakeValues;
     edits: IntakeValues;
@@ -56,6 +57,7 @@ export function IntakeRun({
   const [data, setData] = useState<Run>();
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
+  const scope = useId();
   const path = `/api/cases/${caseId}/runs/${runId}`;
 
   useEffect(() => {
@@ -123,8 +125,8 @@ export function IntakeRun({
       );
     }) ?? [];
   return (
-    <section className="intake" aria-labelledby="run-heading">
-      <h2 id="run-heading">Evidence processing</h2>
+    <section className="intake" aria-labelledby={`${scope}-run`}>
+      <h2 id={`${scope}-run`}>Evidence processing</h2>
       <p role="status">
         {data && !revision
           ? "No evidence review is available for this run."
@@ -157,20 +159,20 @@ export function IntakeRun({
             <dd>{runId}</dd>
           </dl>
           {decision && (
-            <div className="intake-block" aria-labelledby="decision-heading">
-              <h3 id="decision-heading">Decision</h3>
+            <div className="intake-block" aria-labelledby={`${scope}-decision`}>
+              <h3 id={`${scope}-decision`}>Decision</h3>
               <p role="status"><strong>{decision.status}</strong></p>
-              {primary?.action && <p>{primary.action}</p>}
+              {data.notice?.action || primary?.action ? <p>{data.notice?.action ?? primary?.action}</p> : null}
               <ul className="intake-list">
                 {decision.findings.map((finding) => (
                   <li key={finding.id}>
-                    <p>{finding.reason}</p>
+                    <p>{finding.id === decision.primaryFindingId ? data.notice?.reason ?? finding.reason : finding.reason}</p>
                     {finding.sources.length > 0 && (
                       <ul className="intake-metadata">
                         {finding.sources.map((source) => (
                           <li key={JSON.stringify(source)}>
                             {source.kind === "document" ? (
-                              <a href={`#evidence-${source.fileId}-${source.page}`}>
+                              <a href={`#${scope}-evidence-${source.fileId}-${source.page}`}>
                                 {source.name}, page {source.page}
                               </a>
                             ) : source.kind === "synthetic" ? source.label : fields[source.field]}
@@ -212,7 +214,7 @@ export function IntakeRun({
                   <strong>{file.name}</strong>
                   <p>
                     {file.pages.map(({ page }, index) => (
-                      <span key={page} id={`evidence-${file.id}-${page}`}>
+                      <span key={page} id={`${scope}-evidence-${file.id}-${page}`}>
                         {index ? ", " : ""}Page {page}
                       </span>
                     ))}

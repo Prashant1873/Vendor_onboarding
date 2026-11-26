@@ -3,20 +3,23 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { useState } from "react";
 import { evidenceTypes } from "@/lib/intake-model";
-import { sampleFolders, samplePdf } from "@/lib/sample-evidence";
+import { sampleFolders, samplePdf, sampleReplacement } from "@/lib/sample-evidence";
 import { Action } from "./ui";
 
 export function VendorDesktop({
   addFiles,
   disabled,
+  replacement,
 }: {
   addFiles: (files: File[]) => void;
   disabled: boolean;
+  replacement?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [folder, setFolder] = useState<number>();
   const [selected, setSelected] = useState<number[]>([]);
-  const entries = folder === undefined ? undefined : sampleFolders[folder];
+  const entries = folder === undefined ? undefined : folder === 2 && replacement === "Cancelled cheque.pdf"
+    ? [sampleReplacement, ...sampleFolders[folder]] : sampleFolders[folder];
 
   function changeOpen(value: boolean) {
     setOpen(value);
@@ -37,11 +40,12 @@ export function VendorDesktop({
       <Dialog.Trigger asChild>
         <Action
           aria-disabled={disabled}
+          aria-label={replacement ? `Replace document: ${replacement}` : undefined}
           onClick={(event) => {
             if (disabled) event.preventDefault();
           }}
         >
-          Upload Document
+          {replacement ? "Replace document" : "Upload Document"}
         </Action>
       </Dialog.Trigger>
       <Dialog.Portal>
@@ -75,12 +79,13 @@ export function VendorDesktop({
                 {entries.map((entry, index) => (
                   <label key={entry.name}>
                     <input
-                      type="checkbox"
+                      type={replacement ? "radio" : "checkbox"}
+                      name={replacement ? "replacement" : undefined}
                       checked={selected.includes(index)}
                       onChange={(event) =>
                         setSelected(
                           event.target.checked
-                            ? [...selected, index]
+                            ? replacement ? [index] : [...selected, index]
                             : selected.filter((item) => item !== index),
                         )
                       }
@@ -121,7 +126,7 @@ export function VendorDesktop({
             <input
               type="file"
               accept={evidenceTypes.join(",")}
-              multiple
+              multiple={!replacement}
               onChange={(event) => choose(Array.from(event.target.files ?? []))}
             />
           </label>

@@ -1,4 +1,4 @@
-import { requireOwnedCase } from "@/lib/case-access";
+import { loadCaseHistory } from "@/lib/case-access";
 import {
   getFirebaseServices,
   privateJson,
@@ -11,7 +11,7 @@ export function GET(
 ) {
   return withGuest(request, async (uid) => {
     const params = await context.params;
-    const record = await requireOwnedCase(
+    const record = await loadCaseHistory(
       getFirebaseServices().db,
       uid,
       params.caseId,

@@ -1,6 +1,8 @@
-import type { DocumentReference, Transaction } from "firebase-admin/firestore";
+import type { DocumentReference, DocumentSnapshot, Transaction } from "firebase-admin/firestore";
+import { randomUUID } from "node:crypto";
 import { isRecordId } from "./case-access";
 import { deriveReview } from "./evidence-fields";
+import type { IntakeRevision } from "./intake-revision";
 import {
   CaseUnavailableError,
   getFirebaseServices,
@@ -110,20 +112,71 @@ export async function ownDraft(
   tx: Transaction,
   ref: DocumentReference,
   uid: string,
+  correctionId?: string,
 ) {
   const snapshot = await tx.get(ref);
   if (snapshot.get("ownerUid") !== uid) throw new CaseUnavailableError();
-  if (snapshot.get("status") !== "draft")
-    throw new IntakeError("This application is already submitted.", 409);
-  return snapshot;
+  const correction = snapshot.get("correction") as Correction | undefined;
+  if (correctionId && correction?.id === correctionId &&
+      snapshot.get("status") === "submitted" &&
+      correction.revisionId === snapshot.get("currentRevisionId") &&
+      correction.runId === snapshot.get("currentRunId"))
+    return { version: correction.version, edits: correction.edits, correction };
+  if (!correctionId && snapshot.get("status") === "draft")
+    return { version: (snapshot.get("intakeVersion") ?? 0) as number, edits: (snapshot.get("intakeEdits") ?? {}) as IntakeValues };
+  throw new IntakeError("The application review changed. Reload the latest revision.", 409);
 }
 
-export async function readyFiles(tx: Transaction, ref: DocumentReference) {
-  const records = await tx.get(
-    ref.collection("files").where("state", "==", "ready"),
-  );
+type Selection = { id: string; generation: string; pageCount: number };
+type Correction = {
+  id: string;
+  revisionId: string;
+  runId: string;
+  version: number;
+  edits: IntakeValues;
+  files: Selection[];
+};
+
+export async function beginCorrection(ref: DocumentReference, uid: string, runId: unknown) {
+  if (!isRecordId(runId)) throw new CaseUnavailableError();
+  return getFirebaseServices().db.runTransaction(async (tx) => {
+    const record = await tx.get(ref);
+    if (record.get("ownerUid") !== uid) throw new CaseUnavailableError();
+    const revisionId = record.get("currentRevisionId");
+    if (record.get("status") !== "submitted" || record.get("currentRunId") !== runId ||
+        record.get("currentDecision.runId") !== runId || record.get("currentDecision.revisionId") !== revisionId ||
+        !["Pending", "Rejected"].includes(record.get("currentDecision.status")) || !isRecordId(revisionId))
+      throw new IntakeError("Only the current decision can be corrected.", 409);
+    const [revision, run, notice] = await Promise.all([
+      tx.get(ref.collection("revisions").doc(revisionId)),
+      tx.get(ref.collection("runs").doc(runId)),
+      tx.get(ref.collection("notices").doc(runId)),
+    ]);
+    if (revision.get("caseId") !== ref.id || run.get("caseId") !== ref.id || run.get("revisionId") !== revisionId ||
+        notice.get("caseId") !== ref.id || notice.get("runId") !== runId || notice.get("revisionId") !== revisionId || !notice.get("action"))
+      throw new CaseUnavailableError();
+    const existing = record.get("correction") as Correction | undefined;
+    if (existing?.revisionId === revisionId && existing.runId === runId)
+      return { correctionId: existing.id };
+    const snapshot = revision.data() as IntakeRevision;
+    const correction: Correction = {
+      id: randomUUID(), revisionId, runId, version: 0, edits: snapshot.edits,
+      files: snapshot.files.map(({ id, generation, pages }) => ({ id, generation, pageCount: pages.length })),
+    };
+    tx.update(ref, { correction });
+    return { correctionId: correction.id };
+  });
+}
+
+export async function readyFiles(tx: Transaction, ref: DocumentReference, selection?: Selection[]) {
+  const files = ref.collection("files");
+  const records: DocumentSnapshot[] = selection
+    ? await Promise.all(selection.map(({ id }) => tx.get(files.doc(id))))
+    : (await tx.get(files.where("state", "==", "ready"))).docs;
   return Promise.all(
-    records.docs.map(async (record): Promise<IntakeFile> => {
+    records.map(async (record, index): Promise<IntakeFile> => {
+      if (selection && (record.get("generation") !== selection[index].generation || record.get("state") !== "ready" || record.get("caseId") !== ref.id))
+        throw new IntakeError("A selected evidence file is unavailable.", 409);
       const pages = await tx.get(
         record.ref.collection("pages").orderBy("page"),
       );
@@ -139,14 +192,14 @@ export async function readyFiles(tx: Transaction, ref: DocumentReference) {
   );
 }
 
-export function readReview(ref: DocumentReference, uid: string) {
+export function readReview(ref: DocumentReference, uid: string, correctionId?: string) {
   return getFirebaseServices().db.runTransaction(
     async (tx) => {
-      const draft = await ownDraft(tx, ref, uid);
+      const draft = await ownDraft(tx, ref, uid, correctionId);
       return deriveReview(
-        await readyFiles(tx, ref),
-        draft.get("intakeEdits") ?? {},
-        draft.get("intakeVersion") ?? 0,
+        await readyFiles(tx, ref, draft.correction?.files),
+        draft.edits,
+        draft.version,
       );
     },
     { readOnly: true },
@@ -157,19 +210,22 @@ export async function saveReview(
   ref: DocumentReference,
   uid: string,
   input: Record<string, unknown>,
+  correctionId?: string,
 ) {
   const edits = parseValues(input.edits);
   await getFirebaseServices().db.runTransaction(async (tx) => {
-    const draft = await ownDraft(tx, ref, uid);
-    const version = draft.get("intakeVersion") ?? 0;
+    const draft = await ownDraft(tx, ref, uid, correctionId);
+    const version = draft.version;
     if (input.version !== version)
       throw new IntakeError(
         "The draft changed in another tab. Reload the latest version and review your edits.",
         409,
       );
-    tx.update(ref, { intakeEdits: edits, intakeVersion: version + 1 });
+    tx.update(ref, draft.correction
+      ? { "correction.edits": edits, "correction.version": version + 1 }
+      : { intakeEdits: edits, intakeVersion: version + 1 });
   });
-  return readReview(ref, uid);
+  return readReview(ref, uid, correctionId);
 }
 
 const ticketLifetime = 5 * 60 * 1000;
@@ -183,8 +239,9 @@ export async function allocateTicket(
   ref: DocumentReference,
   uid: string,
   input: Record<string, unknown>,
+  correctionId?: string,
 ) {
-  const { name, contentType, bytes } = input;
+  const { name, contentType, bytes, replaces } = input;
   if (
     typeof name !== "string" ||
     !name.trim() ||
@@ -202,7 +259,9 @@ export async function allocateTicket(
   const file = ref.collection("files").doc();
   const expires = Date.now() + ticketLifetime;
   await db.runTransaction(async (tx) => {
-    await ownDraft(tx, ref, uid);
+    const { correction } = await ownDraft(tx, ref, uid, correctionId);
+    if (replaces !== undefined && (!isRecordId(replaces) || !correction?.files.some(({ id }) => id === replaces)))
+      throw new IntakeError("Choose an evidence file from the current review to replace.", 409);
     const records = await tx.get(ref.collection("files"));
     const pending = records.docs.filter(
       (record) => record.get("state") === "pending",
@@ -210,7 +269,10 @@ export async function allocateTicket(
     const expired = pending.filter(
       (record) => record.get("expires") <= Date.now(),
     );
-    if (records.size - expired.length >= maxFiles)
+    const active = pending.filter((record) => record.get("correctionId") === correctionId && record.get("expires") > Date.now());
+    if (correction
+      ? active.length >= maxFiles || (!replaces && correction.files.length + active.filter((record) => !record.get("replaces")).length >= maxFiles)
+      : records.size - expired.length >= maxFiles)
       throw new IntakeError(
         `A draft can contain up to ${maxFiles} files.`,
         409,
@@ -224,6 +286,8 @@ export async function allocateTicket(
       bytes,
       expires,
       state: "pending",
+      ...(correctionId ? { correctionId } : {}),
+      ...(replaces ? { replaces } : {}),
     });
   });
   if (mode === "local")
@@ -282,7 +346,6 @@ async function requireTicket(
   id: unknown,
 ) {
   const file = fileRef(ref, id);
-  await ownDraft(tx, ref, uid);
   const ticket = await tx.get(file);
   if (
     !ticket.exists ||
@@ -292,13 +355,18 @@ async function requireTicket(
   ) {
     throw new CaseUnavailableError();
   }
+  const draft = await ownDraft(tx, ref, uid, ticket.get("correctionId"));
+  const replaces = ticket.get("replaces");
+  if (draft.correction && !draft.correction.files.some(({ id }) => id === (ticket.get("state") === "ready" ? ticket.id : replaces)) &&
+      (ticket.get("state") === "ready" || replaces))
+    throw new IntakeError("The selected evidence changed. Reload the review.", 409);
   if (
     ticket.get("state") === "pending" &&
     ticket.get("expires") <= Date.now()
   ) {
     throw new IntakeError("The upload ticket expired. Retry this file.", 410);
   }
-  return ticket;
+  return { ticket, draft };
 }
 
 function ownedTicket(ref: DocumentReference, uid: string, id: unknown) {
@@ -316,7 +384,7 @@ export async function uploadLocal(
 ) {
   const { bucket, db, mode } = getFirebaseServices();
   if (mode !== "local") throw new CaseUnavailableError();
-  const ticket = await ownedTicket(ref, uid, id);
+  const { ticket } = await ownedTicket(ref, uid, id);
   const size = ticket.get("bytes");
   const type = ticket.get("contentType");
   if (ticket.get("state") === "ready") return;
@@ -329,7 +397,7 @@ export async function uploadLocal(
     );
   // The Storage emulator can accept a repeated PUT even with a generation precondition.
   const state = await db.runTransaction(async (tx) => {
-    const current = await requireTicket(tx, ref, uid, id);
+    const { ticket: current } = await requireTicket(tx, ref, uid, id);
     if (current.get("state") === "ready") return "ready";
     if (current.get("localUploadActive")) return "active";
     tx.update(ticket.ref, { localUploadActive: true });
@@ -393,8 +461,9 @@ export async function finalizeUpload(
   uid: string,
   input: Record<string, unknown>,
 ) {
-  const ticket = await ownedTicket(ref, uid, input.id);
-  if (ticket.get("state") === "ready") return readReview(ref, uid);
+  const { ticket } = await ownedTicket(ref, uid, input.id);
+  const correctionId = ticket.get("correctionId") as string | undefined;
+  if (ticket.get("state") === "ready") return readReview(ref, uid, correctionId);
   const pages = parsePages(input.pages, ticket.get("contentType"));
   const { bucket, db } = getFirebaseServices();
   let generation: string;
@@ -420,13 +489,16 @@ export async function finalizeUpload(
     throw error;
   }
   await db.runTransaction(async (tx) => {
-    const draft = await ownDraft(tx, ref, uid);
-    const fresh = await tx.get(ticket.ref);
-    if (!fresh.exists) throw new CaseUnavailableError();
+    const { ticket: fresh, draft } = await requireTicket(tx, ref, uid, ticket.id);
     if (fresh.get("state") === "ready") return;
     if (fresh.get("expires") <= Date.now())
       throw new IntakeError("The upload ticket expired. Retry this file.", 410);
-    const totalPages = (draft.get("intakePages") ?? 0) + pages.length;
+    const retained = draft.correction?.files.filter(({ id }) => id !== fresh.get("replaces"));
+    if (retained && retained.length >= maxFiles)
+      throw new IntakeError(`A draft can contain up to ${maxFiles} files.`, 409);
+    const existingPages = retained ? retained.reduce((total, file) => total + file.pageCount, 0)
+      : ((await tx.get(ref)).get("intakePages") ?? 0);
+    const totalPages = existingPages + pages.length;
     if (totalPages > maxPages)
       throw new IntakeError(
         `An application can contain up to ${maxPages} evidence pages.`,
@@ -435,10 +507,10 @@ export async function finalizeUpload(
     for (const page of pages)
       tx.create(ticket.ref.collection("pages").doc(String(page.page)), page);
     tx.update(ticket.ref, { generation, state: "ready" });
-    tx.update(ref, {
-      intakePages: totalPages,
-      intakeVersion: (draft.get("intakeVersion") ?? 0) + 1,
-    });
+    tx.update(ref, retained ? {
+      "correction.files": [...retained, { id: ticket.id, generation, pageCount: pages.length }],
+      "correction.version": draft.version + 1,
+    } : { intakePages: totalPages, intakeVersion: draft.version + 1 });
   });
-  return readReview(ref, uid);
+  return readReview(ref, uid, correctionId);
 }

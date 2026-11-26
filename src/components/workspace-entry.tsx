@@ -10,16 +10,12 @@ import {
 import { Action, Alert, WorkspaceShell } from "./ui";
 import { VendorIntake } from "./vendor-intake";
 import { IntakeRun } from "./intake-run";
+import type { CaseHistory } from "@/lib/case-access";
 
-type CaseSummary = {
-  id: string;
-  status: "draft" | "submitted";
-  runId?: string;
-};
 type View =
   | { kind: "loading" | "unavailable" }
   | { kind: "error"; message: string }
-  | { kind: "ready"; record: CaseSummary | null };
+  | { kind: "ready"; record: CaseHistory | null };
 export function WorkspaceEntry({
   workspace,
   caseId,
@@ -31,6 +27,9 @@ export function WorkspaceEntry({
   const [view, setView] = useState<View>({ kind: "loading" });
   const [attempt, retry] = useState(0);
   const [saving, setSaving] = useState(false);
+  const [correction, setCorrection] = useState<{ runId: string; id: string }>();
+  const [correctionError, setCorrectionError] = useState("");
+  const [selectedRun, setSelectedRun] = useState("");
   const pending = useRef(false);
   const router = useRouter();
   const path = caseId
@@ -40,6 +39,7 @@ export function WorkspaceEntry({
       : "/api/procurement/case";
   useEffect(() => {
     const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
     async function read() {
       try {
         const result = await guestFetch(path, { signal: controller.signal });
@@ -49,11 +49,14 @@ export function WorkspaceEntry({
         }
         if (!result.ok) throw Error();
         const data = await result.json();
-        if (!controller.signal.aborted)
+        const record: CaseHistory | null = caseId || !vendor ? data.case : data.draft;
+        if (!controller.signal.aborted) {
           setView({
             kind: "ready",
-            record: caseId || !vendor ? data.case : data.draft,
+            record,
           });
+          if (caseId && record?.revisionId) timer = setTimeout(read, 2500);
+        }
       } catch (error) {
         if (controller.signal.aborted) return;
         if (caseId && error instanceof SessionExpiredError)
@@ -69,8 +72,38 @@ export function WorkspaceEntry({
       }
     }
     void read();
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      clearTimeout(timer);
+    };
   }, [path, attempt, caseId, vendor]);
+
+  async function openCorrection(record: CaseHistory) {
+    if (pending.current || !record.runId) return;
+    pending.current = true;
+    setSaving(true);
+    setCorrectionError("");
+    try {
+      const response = await guestFetch(`${path}/intake`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "correct", runId: record.runId }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Unable to open the correction.");
+      setCorrection({ runId: record.runId, id: result.correctionId });
+    } catch (error) {
+      setCorrectionError(error instanceof Error ? error.message : "Unable to open the correction.");
+    } finally {
+      pending.current = false;
+      setSaving(false);
+    }
+  }
+
+  function submitted() {
+    setCorrection(undefined);
+    setSelectedRun("");
+    retry((value) => value + 1);
+  }
   async function start() {
     if (pending.current) return;
     pending.current = true;
@@ -118,6 +151,10 @@ export function WorkspaceEntry({
     );
   if (view.kind === "ready") {
     const record = view.record;
+    const history = record?.history ?? [];
+    const past = history.find(({ runId }) => runId === selectedRun && runId !== record?.runId);
+    const published = record?.currentDecision;
+    const correctionId = record?.runId === correction?.runId ? correction?.id ?? record?.correctionId : record?.correctionId;
     if (caseId && record)
       body = (
         <>
@@ -131,24 +168,45 @@ export function WorkspaceEntry({
             <dt>Case ID</dt>
             <dd>{record.id}</dd>
           </dl>
-          {vendor && record.status === "draft" && (
+          {vendor && (record.status === "draft" || correctionId) && !past && (
             <VendorIntake
-              key={record.id}
+              key={correctionId ?? record.id}
               caseId={record.id}
-              submitted={() => {
-                setView({ kind: "loading" });
-                retry((value) => value + 1);
-              }}
+              correctionId={correctionId}
+              submitted={submitted}
             />
+          )}
+          {vendor && published?.action && published.runId === record.runId && !correctionId && !past && (
+            <Action disabled={saving} onClick={() => void openCorrection(record)}>
+              {saving ? "Opening correction…" : "Correct details"}
+            </Action>
+          )}
+          {correctionError && <Alert>{correctionError}</Alert>}
+          {!!history.length && (
+            <div className="intake-block intake-field">
+              <label htmlFor="revision-history">Revision history</label>
+              <select id="revision-history" value={past?.runId ?? ""} onChange={(event) => setSelectedRun(event.target.value)}>
+                <option value="">Latest revision</option>
+                {history.filter(({ runId }) => runId !== record.runId).map(({ runId, revisionId, status }) => (
+                  <option key={runId} value={runId}>{status ?? "Processing"} · {revisionId}</option>
+                ))}
+              </select>
+            </div>
+          )}
+          {!past && published && published.runId !== record.runId && (
+            <div className="intake-block" aria-label="Previous decision">
+              <h3>Previous decision · {published.status}</h3>
+              <p>Revision {published.revisionId}</p>
+              <p>{published.reason}</p>
+              {published.action && <p>{published.action}</p>}
+            </div>
           )}
           {record.runId && (
-            <IntakeRun
-              key={record.runId}
-              caseId={record.id}
-              runId={record.runId}
-              vendor={vendor}
-            />
+            <div hidden={Boolean(past)}>
+              <IntakeRun key={record.runId} caseId={record.id} runId={record.runId} vendor={vendor} />
+            </div>
           )}
+          {past && <IntakeRun key={past.runId} caseId={record.id} runId={past.runId} vendor={false} />}
           {vendor && (
             <Action secondary asChild>
               <Link href={"/procurement/cases/" + record.id}>

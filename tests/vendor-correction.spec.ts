@@ -1,0 +1,101 @@
+import { expect, test } from "@playwright/test";
+import { enter, services } from "./seed-private-records";
+
+test("Vendor’s Desktop supports a same-case Pending to Approved correction", async ({ page, browser }) => {
+  test.slow();
+  await page.setViewportSize({ width: 390, height: 844 });
+  const guest = await enter(page);
+  await page.getByRole("button", { name: "Start application" }).click();
+  const upload = page.getByRole("button", { name: "Upload Document" });
+  await expect(upload).toBeEnabled();
+  const url = new URL(page.url()).pathname;
+  const caseId = url.split("/").at(-1)!;
+  const { db } = services();
+  const record = db.collection("cases").doc(caseId);
+  const path = `/api/cases/${caseId}`;
+  await upload.focus();
+  await page.keyboard.press("Enter");
+  const desktop = page.getByRole("dialog", { name: "Vendor’s Desktop" });
+  await desktop.getByRole("button", { name: "Vendor 3" }).click();
+  for (const item of await desktop.getByRole("checkbox").all()) await item.check();
+  await desktop.getByRole("button", { name: "Use selected files" }).click();
+  await expect(upload).toBeFocused();
+  const submit = page.getByRole("button", { name: "Submit for review" });
+  await expect(submit).toBeEnabled();
+  await expect(page.getByLabel("Legal name", { exact: true })).toHaveValue("Marigold Components Private Limited");
+  await submit.click();
+  await expect(page.getByText("Pending", { exact: true })).toBeVisible();
+  const first = await record.get();
+  const runId = first.get("currentRunId");
+  const revisionId = first.get("currentRevisionId");
+  const pending = await record.collection("notices").doc(runId).get();
+  await expect(page.getByText(pending.get("action"), { exact: true })).toBeVisible();
+  const initial = await record.collection("revisions").doc(revisionId).get();
+  const cheque = initial.get("files").find(({ name }: { name: string }) => name === "Cancelled cheque.pdf");
+  const oldFile = await page.request.get(`${path}/files/${cheque.id}`, { headers: guest.headers });
+  expect(oldFile.ok()).toBe(true);
+
+  await page.getByRole("button", { name: "Correct details" }).click();
+  await page.getByLabel("Legal name", { exact: true }).fill("Marigold Components Pvt Ltd");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Review saved." })).toHaveCount(1);
+  const correction = (await record.get()).get("correction.id");
+  const intake = `${path}/intake?correction=${correction}`;
+  const stale = await page.request.patch(intake, { headers: guest.headers, data: { version: 0, edits: {} } });
+  expect(stale.status()).toBe(409);
+  const reserved = await page.request.post(intake, { headers: guest.headers, data: {
+    name: "Invalid replacement.pdf", bytes: 8, contentType: "application/pdf", replaces: cheque.id,
+  } });
+  expect(reserved.status()).toBe(201);
+  const abandoned = await reserved.json();
+  const badUpload = await page.request.put(abandoned.url, {
+    headers: { ...guest.headers, "Content-Type": "application/pdf" }, data: Buffer.from("notapdf!"),
+  });
+  expect(badUpload.status()).toBe(400);
+  const afterFailure = await page.request.get(intake, { headers: guest.headers });
+  expect((await afterFailure.json()).files).toEqual(expect.arrayContaining([expect.objectContaining({ id: cheque.id, generation: cheque.generation })]));
+  const foreign = await browser.newPage({ baseURL: process.env.PS2_TEST_ORIGIN });
+  try {
+    const other = await enter(foreign);
+    expect((await foreign.request.get(intake, { headers: other.headers })).status()).toBe(404);
+  } finally {
+    await foreign.close();
+  }
+
+  await page.reload();
+  await expect(page.getByLabel("Legal name", { exact: true })).toHaveValue("Marigold Components Pvt Ltd");
+  const replace = page.getByRole("button", { name: "Replace document: Cancelled cheque.pdf" });
+  await replace.click();
+  await desktop.getByRole("button", { name: "Vendor 3" }).click();
+  await desktop.getByRole("radio", { name: "Bank letter for Vendor 3.pdf" }).check();
+  await desktop.getByRole("button", { name: "Use selected files" }).click();
+  await expect(desktop).toBeHidden();
+  await expect(page.getByRole("button", { name: "Replace document: Bank letter for Vendor 3.pdf" })).toBeEnabled();
+  const staleUpload = await page.request.post(intake, { headers: guest.headers, data: { action: "finalize", id: abandoned.id } });
+  expect(staleUpload.status()).toBe(409);
+
+  await page.route("**/recover", (route) => route.fulfill({ status: 200, json: { state: "active" } }));
+  const submitted = page.waitForRequest((request) => request.url().endsWith("/submit"));
+  await page.getByRole("button", { name: "Resubmit" }).click();
+  const data = (await submitted).postDataJSON();
+  await expect(page.getByRole("heading", { name: "Previous decision · Pending" })).toBeVisible();
+  await expect(page.getByText("Processing submitted evidence…")).toBeVisible();
+  await page.unroute("**/recover");
+  await expect(page.getByText("Approved", { exact: true })).toBeVisible({ timeout: 20_000 });
+  const updated = await record.get();
+  expect(updated.get("currentRevisionId")).not.toBe(revisionId);
+  const replay = await page.request.post(`${path}/submit`, { headers: guest.headers, data });
+  expect(await replay.json()).toMatchObject({ runId: updated.get("currentRunId"), revisionId: updated.get("currentRevisionId") });
+  expect((await record.collection("revisions").get()).size).toBe(2);
+  const historical = await page.request.get(`${path}/files/${cheque.id}`, { headers: guest.headers });
+  expect(await historical.body()).toEqual(await oldFile.body());
+  const current = await record.collection("revisions").doc(updated.get("currentRevisionId")).get();
+  expect(current.get("files")).not.toEqual(expect.arrayContaining([expect.objectContaining({ id: cheque.id })]));
+  expect(current.get("files")).toEqual(expect.arrayContaining([expect.objectContaining({ name: "Bank letter for Vendor 3.pdf" })]));
+  await page.getByLabel("Revision history").selectOption(runId);
+  await expect(page.getByText("Pending", { exact: true })).toBeVisible();
+  await page.goto("/vendor");
+  await page.getByRole("button", { name: "Start application" }).click();
+  await expect(page).not.toHaveURL(new RegExp(`${caseId}$`));
+  await expect(page.getByRole("heading", { name: "Application evidence" })).toBeVisible();
+});

@@ -22,7 +22,7 @@ type Ticket = {
   mode: "local" | "cloud";
   headers: Record<string, string>;
 };
-type Job = { id: string; file: File; ticket?: Ticket };
+type Job = { id: string; file: File; ticket?: Ticket; replaces?: string };
 type Progress = { id: string; name: string; status: string; error?: boolean };
 
 async function responseData<T>(response: Response): Promise<T> {
@@ -49,12 +49,14 @@ const json = (
 
 export function VendorIntake({
   caseId,
+  correctionId,
   submitted,
 }: {
   caseId: string;
+  correctionId?: string;
   submitted: () => void;
 }) {
-  const path = `/api/cases/${caseId}/intake`;
+  const path = `/api/cases/${caseId}/intake${correctionId ? `?correction=${encodeURIComponent(correctionId)}` : ""}`;
   const controller = useRef<AbortController | null>(null);
   const jobs = useRef(new Map<string, Job>());
   const submissionKey = useRef<{ id: string; payload: string } | undefined>(
@@ -136,7 +138,7 @@ export function VendorIntake({
               path,
               json(
                 "POST",
-                { name: file.name, bytes: file.size, contentType: file.type },
+                { name: file.name, bytes: file.size, contentType: file.type, replaces: job.replaces },
                 batch.signal,
               ),
             ),
@@ -180,17 +182,17 @@ export function VendorIntake({
     }
   }
 
-  function addFiles(files: File[]) {
+  function addFiles(files: File[], replaces?: string) {
     if (controller.current) return;
     if (
-      files.length + (review?.files.length ?? 0) > maxFiles ||
+      files.length + (review?.files.length ?? 0) - (replaces ? 1 : 0) > maxFiles ||
       files.length + jobs.current.size > maxFiles
     ) {
       setError(`An application can contain up to ${maxFiles} files.`);
       return;
     }
     setError("");
-    const list = files.map((file) => ({ id: crypto.randomUUID(), file }));
+    const list = files.map((file) => ({ id: crypto.randomUUID(), file, replaces }));
     for (const job of list) jobs.current.set(job.id, job);
     setProgress((previous) => [
       ...previous.filter((item) => item.error),
@@ -213,6 +215,7 @@ export function VendorIntake({
       if (submit) {
         const payload = {
           version: review.version,
+          correctionId,
           edits,
           files: review.files.map(({ id, generation }) => ({ id, generation })),
         };
@@ -262,7 +265,7 @@ export function VendorIntake({
   );
   return (
     <section className="intake" aria-labelledby="evidence-heading">
-      <h2 id="evidence-heading">Application evidence</h2>
+      <h2 id="evidence-heading">{correctionId ? "Correct application" : "Application evidence"}</h2>
       <p>
         Add fictional PDF or image evidence. Review the extracted details before
         submitting.
@@ -339,6 +342,11 @@ export function VendorIntake({
                       </section>
                     ))}
                   </details>
+                  {correctionId && <VendorDesktop
+                    addFiles={(files) => addFiles(files, file.id)}
+                    disabled={busy}
+                    replacement={file.name}
+                  />}
                 </li>
               ))}
             </ul>
@@ -450,7 +458,7 @@ export function VendorIntake({
             </section>
             <div className="intake-actions">
               <Action type="submit" disabled={busy}>
-                Submit for review
+                {correctionId ? "Resubmit" : "Submit for review"}
               </Action>
               <Action
                 type="button"
