@@ -1,7 +1,7 @@
 {
   "contract": "1.0.0",
   "flavor": "core",
-  "milestone": null,
+  "milestone": "v1.0",
   "phases": [
     {
       "number": "1",
@@ -31,7 +31,7 @@
     {
       "number": "04.2",
       "name": "System design and performance",
-      "status": "pending"
+      "status": "in_progress"
     },
     {
       "number": "5",
@@ -41,8 +41,8 @@
   ],
   "next": {
     "command": "$gsd-progress --next",
-    "label": "Advance to the next step (verify)",
-    "reason": "Phase 4 of 7 · 57% · ready to verify"
+    "label": "Advance to the next step",
+    "reason": "Phase 6 of 7 · executing"
   },
-  "updated_at": "2026-11-26T15:44:41.901Z"
+  "updated_at": "2026-11-27T02:44:47.784Z"
 }

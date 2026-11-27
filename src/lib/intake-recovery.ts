@@ -10,7 +10,7 @@ import {
   type IntakeField,
   type PageTranscript,
 } from "./intake-model";
-import { isObject } from "./intake-server";
+import { isObject, traceIntakePerformance } from "./intake-server";
 import {
   cloudRecoveryProviders,
   RecoveryTimeout,
@@ -31,11 +31,41 @@ import {
   type Target,
 } from "./recovery-store";
 import { recoveryToolLabels, type RunEvent } from "./run-events";
+import { sampleFolders } from "./sample-evidence";
 
 const ocrReason = "Browser text reading could not resolve this evidence page.";
 const modelReason =
   "An applicable field remains unresolved on this unfamiliar readable layout.";
 const maxWorkTime = 80_000;
+
+const perfScanSignature = Buffer.from("\n% ps2-perf-recovery-v1\n");
+const localPerformanceProviders: RecoveryProviders = {
+  async ocr({ bytes, contentType, page }) {
+    if (contentType === "application/pdf" && page === 1 &&
+      bytes.subarray(-perfScanSignature.length).equals(perfScanSignature)) {
+      return sampleFolders[0][3].lines.join("\n");
+    }
+    return "";
+  },
+};
+
+async function measureProvider<T>(
+  active: ActiveRecovery,
+  stage: "document-ai-call" | "gemini-count-call" | "gemini-call",
+  operation: () => Promise<T>,
+) {
+  const at = Date.now();
+  const started = performance.now();
+  let result: "ok" | "failed" | "timeout" = "ok";
+  try {
+    return await operation();
+  } catch (error) {
+    result = error instanceof RecoveryTimeout ? "timeout" : "failed";
+    throw error;
+  } finally {
+    traceIntakePerformance(active.record.id, stage, at, started, { active: 1 }, active.run.id, result);
+  }
+}
 
 function skip(provider: "document-ai" | "gemini-count" | "gemini", reason: string, target?: Target): Omit<RunEvent, "at"> {
   return {
@@ -140,6 +170,8 @@ async function runOcr(
     return;
   }
   try {
+    const evidenceAt = Date.now();
+    const evidenceStarted = performance.now();
     const { path, transcript } = await scopedPage(active, target);
     if (
       transcript.readable ||
@@ -154,12 +186,12 @@ async function runOcr(
     if (bytes.length !== target.file.bytes)
       throw Error("The stored evidence size changed");
     await scopedPage(active, target);
+    traceIntakePerformance(active.record.id, "recovery-evidence", evidenceAt, evidenceStarted,
+      { documents: 8, objects: 1, pages: 1 }, active.run.id);
     const text = (
-      await providers.ocr({
-        bytes,
-        contentType: target.file.contentType,
-        page: target.page,
-      })
+      await measureProvider(active, "document-ai-call", () => providers.ocr!({
+        bytes, contentType: target.file.contentType, page: target.page,
+      }))
     )
       .trim()
       .slice(0, maxPageText);
@@ -221,7 +253,7 @@ async function runModel(
   }
   let count: number;
   try {
-    count = await model.count(input);
+    count = await measureProvider(active, "gemini-count-call", () => model.count(input));
     const countValid =
       Number.isSafeInteger(count) && count > 0 && count <= 2500;
     await finishAttempt(active, countAttempt, {
@@ -251,7 +283,7 @@ async function runModel(
   }
   let suggested: Target | undefined;
   try {
-    const reply = await model.generate(input);
+    const reply = await measureProvider(active, "gemini-call", () => model.generate(input));
     const usage = usableUsage(reply, count);
     if (!usage?.valid) {
       await finishAttempt(active, generation, {
@@ -303,11 +335,18 @@ export async function processIntakeRun(
   runId: string,
   injected?: RecoveryProviders,
 ) {
+  const claimAt = Date.now();
+  const claimStarted = performance.now();
   const active = await beginRecovery(uid, caseId, runId);
   if (active.kind !== "claimed") return active.kind;
+  traceIntakePerformance(caseId, "recovery-claim", claimAt, claimStarted,
+    { documents: 3 + active.completed.size }, runId);
   const { mode, projectId } = getFirebaseServices();
-  const providers =
-    mode === "local" ? (injected ?? {}) : cloudRecoveryProviders(projectId);
+  const providers = mode === "local"
+    ? injected ?? (process.env.PS2_PERF_RECOVERY === "1" ? localPerformanceProviders : {})
+    : cloudRecoveryProviders(projectId);
+  const eligibilityAt = Date.now();
+  const eligibilityStarted = performance.now();
   const { revision } = active;
   const fieldsToResolve = new Set<IntakeField>(
     revision.issues.flatMap((issue) => (issue.field ? [issue.field] : [])),
@@ -331,6 +370,8 @@ export async function processIntakeRun(
           ),
       )
     : [];
+  traceIntakePerformance(caseId, "recovery-eligibility", eligibilityAt, eligibilityStarted,
+    { pages: pages.length, queued: unfamiliar.length + unreadable.length }, runId);
   const resolved = new Set<IntakeField>();
   const updateResolved = () => {
     for (const attempt of active.completed.values()) {

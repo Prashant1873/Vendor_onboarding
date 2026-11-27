@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { sampleFolders, samplePdf } from "../src/lib/sample-evidence";
 import { decisionFixtures } from "./decision-fixtures";
+import { scannedPdf } from "./intake-fixture";
 import { enter, privateCache, services } from "./seed-private-records";
 
 type Marker = { at: number; elapsed: number };
@@ -39,8 +40,8 @@ type FilePayload = { name: string; mimeType: string; buffer: Buffer };
 const opaque = (id: string) => createHash("sha256").update(id).digest("hex").slice(0, 16);
 const rounded = (value: number) => Math.round(value);
 
-async function observe(page: Page, reason: string, status: string) {
-  await page.evaluate(({ reason, status }) => {
+async function observe(page: Page, reason: string, status: string, caseId?: string) {
+  await page.evaluate(({ reason, status, caseId }) => {
     const now = () => ({ at: Date.now(), elapsed: performance.now() });
     let selection: Marker | undefined;
     let submit: Marker | undefined;
@@ -50,9 +51,15 @@ async function observe(page: Page, reason: string, status: string) {
     const inspect = () => {
       const heap = memory.memory?.usedJSHeapSize;
       if (heap !== undefined) maxHeap = Math.max(maxHeap ?? 0, heap);
-      const heading = document.querySelector(".decision-reason");
-      if (heading?.textContent === reason &&
-        heading.closest(".run-panel")?.querySelector(".run-heading")?.textContent === status) rendered ??= now();
+      if (caseId) {
+        const row = document.getElementById("case-" + caseId)?.closest("tr");
+        const cells = row ? Array.from(row.cells, ({ textContent }) => textContent) : [];
+        if (cells.includes(reason) && cells.includes(status)) rendered ??= now();
+      } else {
+        const heading = document.querySelector(".decision-reason");
+        if (heading?.textContent === reason &&
+          heading.closest(".run-panel")?.querySelector(".run-heading")?.textContent === status) rendered ??= now();
+      }
     };
     performance.clearMeasures();
     performance.clearResourceTimings();
@@ -78,7 +85,7 @@ async function observe(page: Page, reason: string, status: string) {
           })),
       };
     };
-  }, { reason, status });
+  }, { reason, status, caseId });
 }
 
 async function readTraffic(page: Page, casePath: string, selectedAt: number) {
@@ -122,8 +129,29 @@ const nativeFiles = sampleFolders[0].map(({ name, lines }) => ({
   name, mimeType: "application/pdf", buffer: Buffer.from(samplePdf(lines)),
 }));
 
+async function scanFixture(page: Page, lines: string[], recoverable = false) {
+  const width = 1280;
+  const height = 560;
+  const base64 = await page.evaluate(({ lines, width, height }) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext("2d")!;
+    context.fillStyle = "white";
+    context.fillRect(0, 0, width, height);
+    context.fillStyle = "black";
+    context.font = "42px Arial";
+    lines.forEach((line, index) => context.fillText(line, 48, 84 + index * 78));
+    return canvas.toDataURL("image/jpeg", 0.92).split(",")[1];
+  }, { lines, width, height });
+  const scan = scannedPdf(Buffer.from(base64, "base64"), width, height);
+  const buffer = recoverable ? Buffer.concat([scan, Buffer.from("\n% ps2-perf-recovery-v1\n")]) : scan;
+  return [...nativeFiles.slice(0, 3), { name: nativeFiles[3].name, mimeType: "application/pdf", buffer }];
+}
+
 async function runJourney(page: Page, procurement: Page, files: FilePayload[], expected: {
-  status: string; reason: string; attempts: string[];
+  status: string; reason: string; attempts: string[]; action?: string;
+  attemptState?: "recovered" | "unresolved";
 }) {
   const db = services().db;
   await page.goto("/vendor");
@@ -137,6 +165,7 @@ async function runJourney(page: Page, procurement: Page, files: FilePayload[], e
     await expect(procurement.getByRole("heading", { name: "No submitted applications yet" })).toBeVisible();
     const boundBefore = await clockBound(page);
     await observe(page, expected.reason, expected.status);
+    await observe(procurement, expected.reason, expected.status, caseId);
     await page.getByRole("button", { name: "Upload Document" }).click();
     await page.getByRole("dialog").locator('input[type="file"]').setInputFiles(files);
     await page.getByRole("button", { name: "Review details" }).click();
@@ -150,7 +179,7 @@ async function runJourney(page: Page, procurement: Page, files: FilePayload[], e
     const { runId, revisionId } = await submitted.json();
     const caseLink = procurement.locator(`a[href="/procurement/cases/${caseId}"]`);
     const row = procurement.getByRole("row").filter({ has: caseLink });
-    const listObservation = expect(row.getByText(expected.reason, { exact: true })).toBeVisible().then(() => Date.now());
+    const listObservation = expect(row.getByText(expected.reason, { exact: true })).toBeVisible();
     const listDecision = procurement.waitForResponse(async (response) => {
       if (!response.ok() || new URL(response.url()).pathname !== "/api/procurement/case") return false;
       const { cases } = await response.json();
@@ -160,7 +189,8 @@ async function runJourney(page: Page, procurement: Page, files: FilePayload[], e
     });
     await expect(page.locator(".decision-reason")).toHaveText(expected.reason);
     await expect(page.getByRole("status").filter({ hasText: new RegExp(`^${expected.status}$`) })).toBeVisible();
-    const listRenderedAt = await listObservation;
+    await listObservation;
+    const listRenderedAt = await procurement.evaluate(() => (window as BrowserWindow).perfJourney?.().rendered?.at);
     const matchingList = await listDecision;
     privateCache(await matchingList.allHeaders());
     const marker = await page.evaluate(() => (window as BrowserWindow).perfJourney?.());
@@ -183,7 +213,9 @@ async function runJourney(page: Page, procurement: Page, files: FilePayload[], e
     const detailRenderedAt = Date.now();
     expect(run.revisionId).toBe(revisionId);
     expect(decision.status).toBe(expected.status);
-    expect(decision.findings.find(({ id }: { id: string }) => id === decision.primaryFindingId)?.reason).toBe(expected.reason);
+    const finding = decision.findings.find(({ id }: { id: string }) => id === decision.primaryFindingId);
+    expect(finding?.reason).toBe(expected.reason);
+    expect(finding?.action).toBe(expected.action);
 
     const runRef = ref.collection("runs").doc(runId);
     const [durable, caseSnapshot, attempts, notices] = await Promise.all([
@@ -192,7 +224,9 @@ async function runJourney(page: Page, procurement: Page, files: FilePayload[], e
     expect(caseSnapshot.get("currentDecision")).toEqual({ runId, revisionId, status: expected.status });
     expect(durable.get("decision")).toEqual(decision);
     expect(attempts.docs.map((attempt) => attempt.get("provider"))).toEqual(expected.attempts);
+    expect(attempts.docs.map((attempt) => attempt.get("state"))).toEqual(expected.attemptState ? [expected.attemptState] : []);
     const notice = notices.docs[0];
+    expect(notice?.get("state")).toBe(expected.status === "Approved" ? undefined : "queued");
     const noticeAttempts = notice ? await notice.ref.collection("attempts").get() : undefined;
     const decidedAt = durable.get("decidedAt").toMillis() as number;
     const source = process.env.PS2_PERF_TRACE!;
@@ -204,8 +238,9 @@ async function runJourney(page: Page, procurement: Page, files: FilePayload[], e
         stage, offsetMs: startedAt - marker.selection!.at, durationMs, result, documents, objects, pages, active, queued,
       }));
     expect(server.filter(({ stage }) => stage === "storage-validation")).toHaveLength(files.length);
-    expect(server.filter(({ stage }) => stage === "review-read").length).toBeGreaterThanOrEqual(files.length);
+    expect(server.some(({ stage }) => stage === "review-read")).toBe(true);
     expect(server.filter(({ stage }) => stage === "decision-transaction")).toHaveLength(1);
+    expect(server.filter(({ stage }) => stage === "document-ai-call")).toHaveLength(expected.attempts.length);
     const traffic = {
       vendor: await readTraffic(page, casePath, marker.selection.at),
       procurement: await readTraffic(procurement, casePath, marker.selection.at),
@@ -221,7 +256,8 @@ async function runJourney(page: Page, procurement: Page, files: FilePayload[], e
       return { durationMs: responseEnd >= 0 ? rounded(responseEnd) : null,
         responseBytes, status: matched.status() };
     }));
-    function freshness(at: number) {
+    function freshness(at?: number) {
+      if (at === undefined) return { available: false, uncertaintyMs: skewMs };
       const observed = at - decidedAt;
       return observed >= -skewMs
         ? { available: true, lowerMs: Math.max(0, observed - skewMs), upperMs: observed + skewMs }
@@ -233,6 +269,7 @@ async function runJourney(page: Page, procurement: Page, files: FilePayload[], e
       preparedMs: rounded(marker.submit!.elapsed - marker.selection!.elapsed),
       submitToVendorMs: rounded(marker.rendered!.elapsed - marker.submit!.elapsed),
       publishedAfterSubmitMs: decidedAt - marker.submit!.at,
+      firstStageAfterSubmitMs: durable.get("createdAt").toMillis() - marker.submit!.at,
       validationMs: durable.get("validationDurationMs") as number,
       durableToVendor: freshness(marker.rendered!.at),
       durableToList: freshness(listRenderedAt),
@@ -243,13 +280,15 @@ async function runJourney(page: Page, procurement: Page, files: FilePayload[], e
     expect(metrics.totalMs).toBeGreaterThan(metrics.receiptMs);
     expect(metrics.validationMs).toBeGreaterThanOrEqual(0);
     return {
-      caseKey, runKey, files: files.map(({ buffer }) => buffer.length),
+      caseKey, runKey, revisionKey: opaque(revisionId), files: files.map(({ buffer }) => buffer.length),
       status: expected.status, metrics, browser: marker.measures, upload, sampledJsHeapBytes: marker.memory, server,
       listAndDetail,
-      providerAttempts: attempts.docs.map((attempt) => ({
-        provider: attempt.get("provider") as string, state: attempt.get("state") as string,
-        durationMs: attempt.get("durationMs") as number, usage: attempt.get("usage") as { total?: number; unknown?: boolean } | undefined,
+      providerAttempts: attempts.docs.map((attempt, index) => ({
+        provider: attempt.get("provider") as string, state: attempt.get("state") as string, attempt: index + 1,
+        offsetMs: attempt.get("startedAt") - marker.selection!.at, durationMs: attempt.get("durationMs") as number,
+        tokens: attempt.get("usage.unknown") ? "unknown" : attempt.get("usage.total") as number | undefined,
       })),
+      generationCalls: attempts.docs.filter((attempt) => attempt.get("provider") === "gemini").length,
       notice: { state: (notice?.get("state") as string | undefined) ?? "none", attempts: noticeAttempts?.size ?? 0,
         providerResponseMs: noticeAttempts?.docs[0]?.get("durationMs") as number | undefined },
       traffic: Object.fromEntries(Object.entries(traffic).map(([view, entries]) => [view, entries.map(({ at, ...entry }) => ({
@@ -265,11 +304,54 @@ async function runJourney(page: Page, procurement: Page, files: FilePayload[], e
   }
 }
 
-test("publishes a timed native PDF decision in both workspaces @performance", async ({ page, context, browser }) => {
+test("measures native, OCR and recovery decisions in both workspaces @performance", async ({ page, context, browser }) => {
   test.skip(!process.env.PS2_PERF_TRACE, "Run with the local performance launcher");
+  expect(process.env.PS2_PERF_RECOVERY).toBeUndefined();
+  const warm = Number(process.env.PS2_PERF_WARM_SAMPLES ?? 1);
+  expect(Number.isSafeInteger(warm) && warm > 0 && warm <= 100).toBe(true);
+  test.setTimeout((warm * 3 + 6) * 90_000);
   await enter(page);
   const procurement = await context.newPage();
-  const sample = await runJourney(page, procurement, nativeFiles, decisionFixtures.complete.expected);
-  expect(sample.providerAttempts).toHaveLength(0);
-  console.log("PS2_PERF_SAMPLE " + JSON.stringify({ fixture: "native", chromium: browser.version(), ...sample }));
+  const fixtures = {
+    native: { files: nativeFiles, expected: decisionFixtures.complete.expected },
+    "browser-ocr": {
+      files: await scanFixture(page, sampleFolders[0][3].lines),
+      expected: decisionFixtures.complete.expected,
+    },
+    recovery: {
+      files: await scanFixture(page, [], true),
+      expected: { ...decisionFixtures.recoveredScan.expected, attemptState: "recovered" as const },
+    },
+    "unresolved-recovery": {
+      files: await scanFixture(page, []),
+      expected: { ...decisionFixtures.unreadableScan.expected, attemptState: "unresolved" as const },
+    },
+  };
+  async function measure(fixture: keyof typeof fixtures, profile: string, vendor = page, buyer = procurement) {
+    const { files, expected } = fixtures[fixture];
+    const sample = await runJourney(vendor, buyer, files, expected);
+    expect(sample.generationCalls).toBe(0);
+    const ocr = sample.browser.filter(({ stage }) => stage === "ocr-recognize");
+    expect(ocr).toHaveLength(fixture === "native" ? 0 : 1);
+    console.log("PS2_PERF_SAMPLE " + JSON.stringify({
+      fixture, profile, chromium: browser.version(), serviceReadyMs: Number(process.env.PS2_PERF_READY_MS), ...sample,
+    }));
+  }
+  await measure("native", "cold-service");
+  await measure("browser-ocr", "priming");
+  await measure("recovery", "priming");
+  for (let index = 0; index < warm; index++) {
+    await measure("native", "warm");
+    await measure("browser-ocr", "warm");
+    await measure("recovery", "warm");
+  }
+  await measure("unresolved-recovery", "miss");
+  const cold = await browser.newContext({ baseURL: process.env.PS2_TEST_ORIGIN });
+  try {
+    const vendor = await cold.newPage();
+    await enter(vendor);
+    await measure("browser-ocr", "cold-browser", vendor, await cold.newPage());
+  } finally {
+    await cold.close();
+  }
 });

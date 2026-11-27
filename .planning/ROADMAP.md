@@ -171,7 +171,7 @@ Deliver one live TypeScript workflow for synthetic domestic Indian suppliers. Bu
 **Plans:** 3 plans ready for execution. Phase 4's controlled inbox check remains in its [UAT record](phases/04-follow-up-and-dashboard/04-UAT.md).
 
 **Wave 1**
-- [ ] 04.2-01-PLAN.md — Trace the normal workflow and record the baseline and system design
+- [x] 04.2-01-PLAN.md — Trace the normal workflow and record the baseline and system design
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 04.2-02-PLAN.md — Verify scoped reuse, bounded concurrency and measured I/O improvements

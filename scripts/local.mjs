@@ -34,6 +34,7 @@ const env = {
   NEXT_TELEMETRY_DISABLED: "1",
 };
 delete env.PS2_PERF_TRACE;
+delete env.PS2_PERF_RECOVERY;
 
 if (mode === "smoke") {
   for (const host of Object.values(endpoints))
@@ -97,13 +98,15 @@ if (mode === "smoke") {
     stop();
     process.exit(143);
   });
+  const serverEnv = perf ? { ...env, PS2_PERF_RECOVERY: "1" } : env;
+  const started = performance.now();
   const next = run("next/dist/bin/next", [
     "dev",
     "--hostname",
     "127.0.0.1",
     "--port",
     String(port),
-  ], perf);
+  ], perf, serverEnv);
   try {
     if (mode === "dev") process.exitCode = await next.done;
     else {
@@ -117,7 +120,11 @@ if (mode === "smoke") {
         if (response?.ok) break;
         await delay(300);
       }
-      const testEnv = traceFile ? { ...env, PS2_PERF_TRACE: traceFile } : env;
+      const testEnv = traceFile ? {
+        ...env,
+        PS2_PERF_TRACE: traceFile,
+        PS2_PERF_READY_MS: String(Math.round(performance.now() - started)),
+      } : env;
       process.exitCode = await run("@playwright/test/cli", [
         "test",
         "--workers=1",
