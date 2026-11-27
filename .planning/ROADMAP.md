@@ -185,6 +185,7 @@ Deliver one live TypeScript workflow for synthetic domestic Indian suppliers. Bu
 **Mode:** mvp
 **Depends on:** Phase 04.2
 **Requirements:** RELEASE-01, EVAL-01, EVAL-02, EVAL-03, EVAL-04, RELEASE-02
+**Canonical refs:** [Release research](phases/05-deployment-and-evaluation/05-RESEARCH.md), [validation strategy](phases/05-deployment-and-evaluation/05-VALIDATION.md), [evaluation plan](../evals.md), [Phase 4 inbox UAT](phases/04-follow-up-and-dashboard/04-UAT.md)
 **Success Criteria** (what must be TRUE):
 
 1. An evaluator can open the live Cloud Run URL from a fresh browser, launch a sample, and inspect the result from both authorised demo views using the frontend timeline, Run Log, and evidence.
@@ -192,7 +193,15 @@ Deliver one live TypeScript workflow for synthetic domestic Indian suppliers. Bu
 3. The evaluation records latency, tool attempts, Gemini token budgets, and controlled inbox delivery against the proposed targets.
 4. The five-minute-or-shorter recording makes the live run status, decision, and reason clear for the happy path and a meaningful edge case. The live URL and recording link are ready for submission.
 
-**Plans:** TBD
+**Plans:** 3 plans prepared in advance. Execution follows the verified Phase 04.2 handoff. Controlled inbox delivery remains a release gate.
+**Wave 1**
+- [ ] 05-01-PLAN.md — Deploy the GitHub-backed candidate and verify both demo views
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 05-02-PLAN.md — Evaluate live fixtures, recovery, Gemini usage and latency
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 05-03-PLAN.md — Verify controlled email and prepare the demo URL and recording
 
 ## Progress
 
@@ -204,6 +213,6 @@ Deliver one live TypeScript workflow for synthetic domestic Indian suppliers. Bu
 | 4. Follow-up and dashboard | 3/4 verified | Controlled inbox verification pending | - |
 | 04.1. Product UI and accessibility | 4/4 | Complete    | 2026-11-26 |
 | 04.2. System design and performance | 0/3 | Ready to execute | - |
-| 5. Deployment and evaluation | 0/TBD | Not started | - |
+| 5. Deployment and evaluation | 0/3 | Planned in advance | - |
 
 [Requirement traceability](REQUIREMENTS.md#traceability) · [Evaluation plan](../evals.md)
