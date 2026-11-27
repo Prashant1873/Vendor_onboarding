@@ -63,6 +63,7 @@ The current decision and eligible follow-up record are published together. Phase
 | 261126-tnb | Refine and verify the PS-2 frontend | 2026-11-26 | a759bdb | Verified | [261126-tnb-refine-and-verify-the-ps-2-frontend](./quick/261126-tnb-refine-and-verify-the-ps-2-frontend/) |
 | 261126-uvp | Pin procurement evidence during review | 2026-11-26 | 4dee066 | Verified | [261126-uvp-pin-procurement-evidence-during-review](./quick/261126-uvp-pin-procurement-evidence-during-review/) |
 | 261126-v2x | Complete frontend verification report | 2026-11-26 | 128e9ea | Verified | [261126-v2x-complete-frontend-verification-report](./quick/261126-v2x-complete-frontend-verification-report/) |
+| 261127-b9o | Redesign the vendor desktop | 2026-11-27 | 5a8abdc | Verified | [261127-b9o-redesign-the-vendor-desktop](./quick/261127-b9o-redesign-the-vendor-desktop/) |
 
 ### Roadmap Evolution
 
