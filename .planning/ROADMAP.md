@@ -168,7 +168,16 @@ Deliver one live TypeScript workflow for synthetic domestic Indian suppliers. Bu
 2. The implementation reuses eligible work with verified scope and invalidation, and overlaps independent stages within explicit concurrency limits. Measurements show a material improvement on a bottleneck identified in the baseline, with any trade-offs recorded.
 3. Repeat submissions, document replacement, concurrent runs, and out-of-order completion preserve case isolation, exact evidence provenance, deterministic outcomes, recovery budgets, and notification deduplication.
 
-**Plans:** TBD after Phase 04.1. Capture the baseline and system design first, implement the changes supported by the traces, and hand the benchmark and regression evidence to Phase 5 for release evaluation.
+**Plans:** 3 plans ready for execution. Phase 4's controlled inbox check remains in its [UAT record](phases/04-follow-up-and-dashboard/04-UAT.md).
+
+**Wave 1**
+- [ ] 04.2-01-PLAN.md — Trace the normal workflow and record the baseline and system design
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 04.2-02-PLAN.md — Verify scoped reuse, bounded concurrency and measured I/O improvements
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 04.2-03-PLAN.md — Run regressions, compare results and hand off to Phase 5
 
 ### Phase 5: Deployment and evaluation
 
@@ -194,7 +203,7 @@ Deliver one live TypeScript workflow for synthetic domestic Indian suppliers. Bu
 | 3. Validation and decisions | 3/3 | Complete    | 2026-11-26 |
 | 4. Follow-up and dashboard | 3/4 verified | Controlled inbox verification pending | - |
 | 04.1. Product UI and accessibility | 4/4 | Complete    | 2026-11-26 |
-| 04.2. System design and performance | 0/TBD | Not started | - |
+| 04.2. System design and performance | 0/3 | Ready to execute | - |
 | 5. Deployment and evaluation | 0/TBD | Not started | - |
 
 [Requirement traceability](REQUIREMENTS.md#traceability) · [Evaluation plan](../evals.md)
