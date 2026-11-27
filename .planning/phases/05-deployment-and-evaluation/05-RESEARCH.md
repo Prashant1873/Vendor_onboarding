@@ -1,8 +1,8 @@
 # Phase 5 deployment and evaluation research
 
-**Researched** 2026-11-27  
-**Domain** GitHub-backed deployment and deployed synthetic workflow evaluation  
-**Confidence** High for repository behavior and requirements, medium for deployment configuration until exercised against the authorized target
+- **Researched** 2026-11-27
+- **Domain** GitHub-backed deployment and deployed synthetic workflow evaluation
+- **Confidence** High for repository behavior and requirements, medium for deployment configuration until exercised against the authorized target
 
 ## User Constraints
 
