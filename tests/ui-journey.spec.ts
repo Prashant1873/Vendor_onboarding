@@ -13,6 +13,7 @@ async function activate(control: Locator, keyboard: boolean) {
 async function chooseFolder(page: Page, trigger: Locator, folder: number, keyboard: boolean) {
   await activate(trigger, keyboard);
   const chooser = page.getByRole("dialog", { name: "Vendor’s Desktop" });
+  await expect(chooser.getByRole("button", { name: "Vendor 1" })).toBeFocused();
   await activate(chooser.getByRole("button", { name: `Vendor ${folder}` }), keyboard);
   return chooser;
 }
@@ -87,6 +88,16 @@ for (const width of [390, 768, 1440]) {
     await expect(page.getByLabel("GSTIN", { exact: true })).toHaveCount(0);
     await capture("upload");
     const chooser = await chooseFolder(page, upload, correction ? 3 : 1, keyboard);
+    await expect(chooser.getByRole("checkbox").first()).toBeFocused();
+    await chooser.getByRole("checkbox").first().check();
+    await expect(chooser.getByRole("status")).toHaveText("1 selected");
+    await activate(chooser.getByRole("button", { name: "Back to folders" }), keyboard);
+    const folder = chooser.getByRole("button", { name: `Vendor ${correction ? 3 : 1}` });
+    await expect(folder).toBeFocused();
+    await capture("desktop");
+    await activate(folder, keyboard);
+    await expect(chooser.getByRole("checkbox").first()).not.toBeChecked();
+    await expect(chooser.getByRole("button", { name: "Use selected files" })).toBeDisabled();
     await capture("chooser");
     for (const checkbox of await chooser.getByRole("checkbox").all()) {
       if (keyboard) {
