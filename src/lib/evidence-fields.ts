@@ -9,7 +9,69 @@ import {
   type IntakeFile,
   type IntakeReview,
   type IntakeValues,
+  type PageTranscript,
 } from "./intake-model";
+import { referenceVersion } from "./synthetic-references";
+
+function hashText(input: string): string {
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b9;
+  for (let i = 0; i < input.length; i++) {
+    const c = input.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 0x01000193);
+    h2 = Math.imul(h2 ^ c, 0x85ebca6b);
+  }
+  return `${(h1 >>> 0).toString(16).padStart(8, "0")}${(h2 >>> 0).toString(16).padStart(8, "0")}`;
+}
+
+export const parserVersion = "ps2-parser-v1";
+const parseCacheMaxEntries = 128;
+const parseCacheTtlMs = 10 * 60 * 1000;
+
+export type ParseCacheScope = {
+  uid: string;
+  caseId: string;
+  parserVersion?: string;
+  referenceVersion?: string;
+  ttlMs?: number;
+  now?: number;
+};
+
+export type ParseCacheStats = {
+  hits: number;
+  misses: number;
+  evictions: number;
+  size: number;
+};
+
+type ParsedPage = {
+  kind?: DocumentKind;
+  unreadable: boolean;
+  unfamiliar: boolean;
+  unfamiliarBankHolder: boolean;
+  individual: boolean;
+  candidates: Candidate[];
+  dates: EvidenceDate[];
+};
+
+type CacheEntry = {
+  value: ParsedPage;
+  expiresAt: number;
+};
+
+const pageParseCache = new Map<string, CacheEntry>();
+const cacheCounters = { hits: 0, misses: 0, evictions: 0 };
+
+export function getParseCacheStats(): ParseCacheStats {
+  return { ...cacheCounters, size: pageParseCache.size };
+}
+
+export function resetParseCache() {
+  pageParseCache.clear();
+  cacheCounters.hits = 0;
+  cacheCounters.misses = 0;
+  cacheCounters.evictions = 0;
+}
 
 const documentLabels = {
   pan: /(?:^\s*permanent account number\s*$|\bpan (?:card|allotment)\b)/im,
@@ -73,12 +135,144 @@ export function readEvidenceDates(file: IntakeFile, knownKind?: DocumentKind): E
   });
 }
 
+function parsePage(
+  file: IntakeFile,
+  page: PageTranscript,
+  documentKind?: DocumentKind,
+): ParsedPage {
+  if (!page.readable) {
+    return {
+      unreadable: true,
+      unfamiliar: false,
+      unfamiliarBankHolder: false,
+      individual: false,
+      candidates: [],
+      dates: [],
+    };
+  }
+  const kind = classifyEvidence(page.text) ?? documentKind;
+  if (!kind) {
+    return {
+      unreadable: false,
+      unfamiliar: true,
+      unfamiliarBankHolder: false,
+      individual: false,
+      candidates: [],
+      dates: [],
+    };
+  }
+  const unfamiliarBankHolder =
+    kind === "bank" &&
+    /^\s*(?:Account Title|Name on Account)\s*:/im.test(page.text);
+  const individual =
+    kind === "trade" ||
+    (kind === "pan" &&
+      /^\s*(?:Entity Type|Status)\s*:\s*(?:Individual|Sole Proprietor)\s*$/im.test(
+        page.text,
+      ));
+  const candidates: Candidate[] = [];
+  for (const [key, labels] of Object.entries(fieldLabels[kind])) {
+    const field = key as IntakeField;
+    const pattern = new RegExp(
+      `^\\s*(?:${labels})[ \\t]*[:–-][ \\t]*([^\\r\\n]{1,160})`,
+      "gim",
+    );
+    for (const match of Array.from(page.text.matchAll(pattern)).slice(0, 4)) {
+      const value = normalizeField(field, match[1]);
+      if (!value) continue;
+      candidates.push({
+        field,
+        value,
+        documentKind: kind,
+        source: {
+          fileId: file.id,
+          name: file.name,
+          generation: file.generation,
+          page: page.page,
+          method: page.method,
+          excerpt: match[0].trim(),
+        },
+      });
+    }
+  }
+  const dates = readEvidenceDates(
+    { ...file, pages: [page] },
+    kind,
+  );
+  return {
+    kind,
+    unreadable: false,
+    unfamiliar: false,
+    unfamiliarBankHolder,
+    individual,
+    candidates,
+    dates,
+  };
+}
+
+function parsePageScoped(
+  file: IntakeFile,
+  page: PageTranscript,
+  documentKind: DocumentKind | undefined,
+  scope?: ParseCacheScope,
+  stats?: { hits: number; misses: number },
+): ParsedPage {
+  if (!scope?.uid || !scope.caseId || !/^\d+$/.test(file.generation)) {
+    cacheCounters.misses++;
+    if (stats) stats.misses++;
+    return parsePage(file, page, documentKind);
+  }
+  const now = scope.now ?? Date.now();
+  const ttlMs = scope.ttlMs ?? parseCacheTtlMs;
+  const activeParser = scope.parserVersion ?? parserVersion;
+  const activeReference = scope.referenceVersion ?? referenceVersion;
+  const contentHash = hashText(`${file.name}\0${documentKind ?? ""}\0${page.text}`);
+  const key = [
+    scope.uid,
+    scope.caseId,
+    file.id,
+    file.generation,
+    page.page,
+    page.method,
+    page.readable ? "1" : "0",
+    activeParser,
+    activeReference,
+    contentHash,
+  ].join("|");
+  const existing = pageParseCache.get(key);
+  if (existing && existing.expiresAt > now) {
+    pageParseCache.delete(key);
+    pageParseCache.set(key, existing);
+    cacheCounters.hits++;
+    if (stats) stats.hits++;
+    return existing.value;
+  }
+  if (existing) pageParseCache.delete(key);
+  cacheCounters.misses++;
+  if (stats) stats.misses++;
+  const parsed = parsePage(file, page, documentKind);
+  if (ttlMs > 0) {
+    if (pageParseCache.size >= parseCacheMaxEntries) {
+      const oldest = pageParseCache.keys().next().value;
+      if (oldest !== undefined) {
+        pageParseCache.delete(oldest);
+        cacheCounters.evictions++;
+      }
+    }
+    pageParseCache.set(key, { value: parsed, expiresAt: now + ttlMs });
+  }
+  return parsed;
+}
+
 export function deriveReview(
   files: IntakeFile[],
   edits: IntakeValues,
   version: number,
+  scope?: ParseCacheScope,
+  cacheStats?: { hits: number; misses: number },
 ): IntakeReview {
   const candidates: Candidate[] = [];
+  const dates: EvidenceDate[] = [];
   const issues: IntakeReview["issues"] = [];
   const kinds = new Set<DocumentKind>();
   let individual = false;
@@ -87,7 +281,8 @@ export function deriveReview(
       file.pages.map((page) => page.text).join("\n"),
     );
     for (const page of file.pages) {
-      if (!page.readable) {
+      const parsed = parsePageScoped(file, page, documentKind, scope, cacheStats);
+      if (parsed.unreadable) {
         issues.push({
           kind: "unreadable",
           fileId: file.id,
@@ -96,8 +291,7 @@ export function deriveReview(
         });
         continue;
       }
-      const kind = classifyEvidence(page.text) ?? documentKind;
-      if (!kind) {
+      if (parsed.unfamiliar || !parsed.kind) {
         issues.push({
           kind: "unfamiliar",
           fileId: file.id,
@@ -106,11 +300,8 @@ export function deriveReview(
         });
         continue;
       }
-      kinds.add(kind);
-      if (
-        kind === "bank" &&
-        /^\s*(?:Account Title|Name on Account)\s*:/im.test(page.text)
-      ) {
+      kinds.add(parsed.kind);
+      if (parsed.unfamiliarBankHolder) {
         issues.push({
           kind: "unfamiliar",
           field: "holder",
@@ -119,39 +310,9 @@ export function deriveReview(
           message: `${file.name}, page ${page.page}, uses an unfamiliar bank field label.`,
         });
       }
-      individual ||=
-        kind === "trade" ||
-        (kind === "pan" &&
-          /^\s*(?:Entity Type|Status)\s*:\s*(?:Individual|Sole Proprietor)\s*$/im.test(
-            page.text,
-          ));
-      for (const [key, labels] of Object.entries(fieldLabels[kind])) {
-        const field = key as IntakeField;
-        const pattern = new RegExp(
-          `^\\s*(?:${labels})[ \\t]*[:–-][ \\t]*([^\\r\\n]{1,160})`,
-          "gim",
-        );
-        for (const match of Array.from(page.text.matchAll(pattern)).slice(
-          0,
-          4,
-        )) {
-          const value = normalizeField(field, match[1]);
-          if (!value) continue;
-          candidates.push({
-            field,
-            value,
-          documentKind: kind,
-            source: {
-              fileId: file.id,
-              name: file.name,
-              generation: file.generation,
-              page: page.page,
-              method: page.method,
-              excerpt: match[0].trim(),
-            },
-          });
-        }
-      }
+      individual ||= parsed.individual;
+      candidates.push(...parsed.candidates);
+      dates.push(...parsed.dates);
     }
   }
 
@@ -241,5 +402,5 @@ export function deriveReview(
       });
     }
   }
-  return { version, files, edits, values, candidates, dates: files.flatMap((file) => readEvidenceDates(file)), issues, required };
+  return { version, files, edits, values, candidates, dates, issues, required };
 }

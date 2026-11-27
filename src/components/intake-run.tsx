@@ -52,6 +52,8 @@ export function IntakeRun({
   vendor,
   historical = false,
   focusOnMount = false,
+  autoRecover = false,
+  onDecision,
   correctionAction,
   previousDecision,
 }: {
@@ -60,6 +62,8 @@ export function IntakeRun({
   vendor: boolean;
   historical?: boolean;
   focusOnMount?: boolean;
+  autoRecover?: boolean;
+  onDecision?: () => void;
   correctionAction?: (target?: CorrectionTarget) => ReactNode;
   previousDecision?: ReactNode;
 }) {
@@ -72,6 +76,10 @@ export function IntakeRun({
   const drilldown = useRef<HTMLDetailsElement>(null);
   const sourceTrigger = useRef<{ element: HTMLButtonElement; pane: typeof pane }>(null);
   const restoreSourceFocus = useRef(false);
+  const onDecisionRef = useRef(onDecision);
+  useEffect(() => {
+    onDecisionRef.current = onDecision;
+  }, [onDecision]);
   const scope = useId();
   const path = `/api/cases/${caseId}/runs/${runId}`;
 
@@ -92,8 +100,49 @@ export function IntakeRun({
     let timer: ReturnType<typeof setTimeout> | undefined;
     let processing: Promise<Response> | undefined;
     let nextRequest = 0;
+    let refreshing = false;
+    let refreshAgain = false;
+    let notifiedDecision = false;
+
+    function triggerRefreshNow() {
+      clearTimeout(timer);
+      timer = undefined;
+      if (refreshing) refreshAgain = true;
+      else void refresh();
+    }
+
+    function startRecover() {
+      if (processing || Date.now() < nextRequest) return;
+      processing = guestFetch(`${path}/recover`, {
+        method: "POST",
+        signal,
+      });
+      void processing
+        .then(
+          async (result) => {
+            if (!result.ok) {
+              if (!signal.aborted) setError(true);
+              return;
+            }
+            const body = (await result.json().catch(() => null)) as { result?: string } | null;
+            if (!signal.aborted && body?.result === "complete") triggerRefreshNow();
+          },
+          () => {
+            if (!signal.aborted) setError(true);
+          },
+        )
+        .finally(() => {
+          processing = undefined;
+          nextRequest = Date.now() + 4000;
+        });
+    }
 
     async function refresh() {
+      if (refreshing) {
+        refreshAgain = true;
+        return;
+      }
+      refreshing = true;
       try {
         const response = await guestFetch(path, { signal });
         if (!response.ok) throw Error("Run unavailable");
@@ -101,6 +150,11 @@ export function IntakeRun({
         if (signal.aborted) return;
         setData(result);
         setError(false);
+        if (result.decision && !notifiedDecision) {
+          notifiedDecision = true;
+          onDecisionRef.current?.();
+        }
+        if (refreshAgain) return;
         if (!result.run.revisionId || historical) return;
         if (result.decision) {
           const notice = result.notice;
@@ -116,39 +170,34 @@ export function IntakeRun({
           timer = setTimeout(refresh, delay);
           return;
         }
-        if (vendor && !processing && Date.now() >= nextRequest) {
-          processing = guestFetch(`${path}/recover`, {
-            method: "POST",
-            signal,
-          });
-          void processing
-            .then(
-              (result) => {
-                if (!result.ok && !signal.aborted) setError(true);
-              },
-              () => {
-                if (!signal.aborted) setError(true);
-              },
-            )
-            .finally(() => {
-              processing = undefined;
-              nextRequest = Date.now() + 4000;
-            });
-        }
+        if (vendor) startRecover();
         timer = setTimeout(refresh, 2500);
       } catch {
         if (!signal.aborted) {
           setError(true);
           timer = setTimeout(refresh, 2500);
         }
+      } finally {
+        refreshing = false;
+        if (refreshAgain && !signal.aborted) {
+          refreshAgain = false;
+          void refresh();
+        }
       }
     }
-    void refresh();
+    if (vendor && !historical && autoRecover) {
+      startRecover();
+      timer = setTimeout(() => {
+        if (!signal.aborted) void refresh();
+      }, 250);
+    } else {
+      void refresh();
+    }
     return () => {
       controller.abort();
       clearTimeout(timer);
     };
-  }, [historical, path, retry, vendor]);
+  }, [autoRecover, historical, path, retry, vendor]);
 
   const complete = data?.run.stage === "evidence-ready";
   const attempts = data?.attempts ?? [];

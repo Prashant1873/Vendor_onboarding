@@ -62,13 +62,19 @@ export function WorkspaceEntry({
         const record: CaseHistory | null = caseId || !vendor ? data.case : data.draft;
         if (!controller.signal.aborted) {
           setRefreshError(false);
+          const nextCases: ProcurementCase[] = data.cases ?? [];
           setView({
             kind: "ready",
             record,
-            cases: data.cases ?? [],
+            cases: nextCases,
           });
           hasView = true;
-          if (!vendor || (caseId && record?.revisionId)) timer = setTimeout(read, 2000);
+          const activeWork = !vendor && (
+            caseId
+              ? Boolean(record?.runId && record.currentDecision?.runId !== record.runId)
+              : nextCases.some((item) => !item.decision || Boolean(item.stage))
+          );
+          if (!vendor || (caseId && record?.revisionId)) timer = setTimeout(read, activeWork ? 750 : 2000);
         }
       } catch (error) {
         if (controller.signal.aborted) return;
@@ -120,7 +126,19 @@ export function WorkspaceEntry({
     setSubmittedRun(runId);
     setCorrection(undefined);
     setSelectedRun("");
-    retry((value) => value + 1);
+    setView((current) =>
+      current.kind === "ready" && current.record
+        ? {
+            ...current,
+            record: {
+              ...current.record,
+              status: "submitted",
+              runId,
+              correctionId: undefined,
+            },
+          }
+        : current,
+    );
   }
   async function start() {
     if (pending.current) return;
@@ -217,6 +235,10 @@ export function WorkspaceEntry({
             <div className="case-run" hidden={Boolean(past || correctionId)}>
               <IntakeRun key={record.runId} caseId={record.id} runId={record.runId} vendor={vendor}
                 focusOnMount={submittedRun === record.runId}
+                autoRecover={submittedRun === record.runId}
+                onDecision={() => {
+                  if (submittedRun === record.runId) retry((value) => value + 1);
+                }}
                 correctionAction={correctionAction} previousDecision={previousDecision} />
             </div>
           )}

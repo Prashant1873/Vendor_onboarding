@@ -31,7 +31,7 @@
     {
       "number": "04.2",
       "name": "System design and performance",
-      "status": "in_progress"
+      "status": "complete"
     },
     {
       "number": "5",
@@ -40,9 +40,9 @@
     }
   ],
   "next": {
-    "command": "$gsd-progress --next",
-    "label": "Advance to the next step",
-    "reason": "Phase 6 of 7 · executing"
+    "command": "$gsd-execute-phase 5",
+    "label": "Execute Phase 5 (Deployment and evaluation)",
+    "reason": "Phase 04.2 complete · 26/29 plans complete"
   },
-  "updated_at": "2026-11-27T02:44:47.784Z"
+  "updated_at": "2026-11-27T04:55:00.000Z"
 }

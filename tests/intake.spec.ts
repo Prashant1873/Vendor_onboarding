@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { test, expect, type Page } from "@playwright/test";
+import { deriveReview, getParseCacheStats, resetParseCache } from "../src/lib/evidence-fields";
 import { samplePdf } from "../src/lib/sample-evidence";
 import { processIntakeRun } from "../src/lib/intake-recovery";
 import { RecoveryTimeout } from "../src/lib/recovery-providers";
@@ -520,4 +521,106 @@ test("invalid model excerpts remain unresolved after the retry budget is spent",
     ]),
   );
   expect(run.revision.values.holder).toBeUndefined();
+});
+
+test("scoped review parse cache hits within scope and recomputes on generation, version, expiry or guest change", () => {
+  resetParseCache();
+  const baseFile = {
+    id: "file0000000000000001",
+    name: "PAN card.pdf",
+    contentType: "application/pdf" as const,
+    bytes: 120,
+    generation: "1001",
+    pages: [{
+      page: 1,
+      text: "PAN Card\nName: Marigold Components Private Limited\nPAN: AABCM1234F",
+      readable: true,
+      method: "pdf-text" as const,
+    }],
+  };
+  const now = 1_700_000_000_000;
+  const firstStats = { hits: 0, misses: 0 };
+  const first = deriveReview([baseFile], {}, 1, { uid: "guest-a", caseId: "case-1", now }, firstStats);
+  expect(firstStats).toEqual({ hits: 0, misses: 1 });
+  expect(first.values.pan).toBe("AABCM1234F");
+
+  const warmStats = { hits: 0, misses: 0 };
+  const warm = deriveReview([baseFile], {}, 1, { uid: "guest-a", caseId: "case-1", now: now + 5_000 }, warmStats);
+  expect(warmStats).toEqual({ hits: 1, misses: 0 });
+  expect(warm.values).toEqual(first.values);
+  expect(warm.candidates).toEqual(first.candidates);
+
+  const otherGuestStats = { hits: 0, misses: 0 };
+  deriveReview([baseFile], {}, 1, { uid: "guest-b", caseId: "case-1", now: now + 5_000 }, otherGuestStats);
+  expect(otherGuestStats).toEqual({ hits: 0, misses: 1 });
+
+  const newGenStats = { hits: 0, misses: 0 };
+  const replaced = deriveReview([{ ...baseFile, generation: "1002" }], {}, 2, { uid: "guest-a", caseId: "case-1", now: now + 5_000 }, newGenStats);
+  expect(newGenStats).toEqual({ hits: 0, misses: 1 });
+  expect(replaced.candidates[0].source.generation).toBe("1002");
+
+  const newParserStats = { hits: 0, misses: 0 };
+  deriveReview([baseFile], {}, 1, { uid: "guest-a", caseId: "case-1", parserVersion: "ps2-parser-v2", now: now + 5_000 }, newParserStats);
+  expect(newParserStats).toEqual({ hits: 0, misses: 1 });
+
+  const expiredStats = { hits: 0, misses: 0 };
+  deriveReview([baseFile], {}, 1, { uid: "guest-a", caseId: "case-1", now: now + 11 * 60 * 1000 }, expiredStats);
+  expect(expiredStats).toEqual({ hits: 0, misses: 1 });
+
+  const legacyStats = { hits: 0, misses: 0 };
+  deriveReview([{ ...baseFile, generation: "" }], {}, 1, { uid: "guest-a", caseId: "case-1", now: now + 5_000 }, legacyStats);
+  expect(legacyStats).toEqual({ hits: 0, misses: 1 });
+  expect(getParseCacheStats().hits).toBe(1);
+});
+
+test("bounded intake overlap keeps upload and finalize strictly ordered across files", async ({ page }) => {
+  test.slow();
+  const owner = await start(page);
+  let putCount = 0;
+  let ticketCount = 0;
+  const firstPutStarted = Promise.withResolvers<void>();
+  const releaseFirstPut = Promise.withResolvers<void>();
+  await page.route(`${owner.path}/intake*`, async (route) => {
+    const req = route.request();
+    const url = new URL(req.url());
+    if (req.method() === "POST" && !url.searchParams.has("file")) {
+      const body = req.postDataJSON() as { action?: string } | null;
+      if (!body?.action) ticketCount++;
+    }
+    if (req.method() === "PUT" && url.searchParams.has("file")) {
+      putCount++;
+      if (putCount === 1) {
+        firstPutStarted.resolve();
+        await releaseFirstPut.promise;
+      }
+    }
+    await route.continue();
+  });
+  await page.getByRole("button", { name: "Upload Document" }).click();
+  await page.getByLabel("Choose files from this device").setInputFiles([
+    {
+      name: "PAN card.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from(samplePdf(["PAN Card", "Name: Marigold Components Private Limited", "PAN: AABCM1234F"])),
+    },
+    {
+      name: "Certificate of incorporation.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from(samplePdf([
+        "Certificate of Incorporation",
+        "Name of Company: Marigold Components Private Limited",
+        "CIN: U12345MH2024PTC123456",
+        "Date of Incorporation: 2024-03-14",
+      ])),
+    },
+  ]);
+  await firstPutStarted.promise;
+  expect(ticketCount).toBe(1);
+  expect(putCount).toBe(1);
+  releaseFirstPut.resolve();
+  await page.getByRole("button", { name: "Review details" }).click();
+  await page.getByRole("button", { name: "Edit business details" }).click();
+  await expect(page.getByLabel("Legal name", { exact: true })).toHaveValue("Marigold Components Private Limited");
+  expect(ticketCount).toBe(2);
+  expect(putCount).toBe(2);
 });

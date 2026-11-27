@@ -11,7 +11,7 @@ Deliver one live TypeScript workflow for synthetic domestic Indian suppliers. Bu
 - [x] **Phase 3: Validation and decisions** - Turn the evidence and synthetic verification results into a deterministic status with traceable reasons. (completed 2026-11-26)
 - [ ] **Phase 4: Follow-up and dashboard** - Give vendors a self-service correction loop and give procurement a read-only view of decisions, evidence, and run history.
 - [x] **Phase 04.1: Product UI and accessibility** - Build an immersive welcome and a guided, text-light vendor journey, then give procurement a focused path from case list to decision and evidence. (completed 2026-11-26)
-- [ ] **Phase 04.2: System design and performance** - Profile the complete workflow and reduce measured latency with scoped caching, bounded concurrency, and targeted I/O improvements.
+- [x] **Phase 04.2: System design and performance** - Profile the complete workflow and reduce measured latency with scoped caching, bounded concurrency, and targeted I/O improvements. (completed 2026-11-27)
 - [ ] **Phase 5: Deployment and evaluation** - Publish an evaluator-ready demo and verify the workflow against the documented release checks.
 
 ## Phase Details
@@ -168,16 +168,16 @@ Deliver one live TypeScript workflow for synthetic domestic Indian suppliers. Bu
 2. The implementation reuses eligible work with verified scope and invalidation, and overlaps independent stages within explicit concurrency limits. Measurements show a material improvement on a bottleneck identified in the baseline, with any trade-offs recorded.
 3. Repeat submissions, document replacement, concurrent runs, and out-of-order completion preserve case isolation, exact evidence provenance, deterministic outcomes, recovery budgets, and notification deduplication.
 
-**Plans:** 3 plans ready for execution. Phase 4's controlled inbox check remains in its [UAT record](phases/04-follow-up-and-dashboard/04-UAT.md).
+**Plans:** 3/3 plans complete and verified. Phase 4's controlled inbox check remains in its [UAT record](phases/04-follow-up-and-dashboard/04-UAT.md).
 
 **Wave 1**
 - [x] 04.2-01-PLAN.md — Trace the normal workflow and record the baseline and system design
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 04.2-02-PLAN.md — Verify scoped reuse, bounded concurrency and measured I/O improvements
+- [x] 04.2-02-PLAN.md — Verify scoped reuse, bounded concurrency and measured I/O improvements
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 04.2-03-PLAN.md — Run regressions, compare results and hand off to Phase 5
+- [x] 04.2-03-PLAN.md — Run regressions, compare results and hand off to Phase 5
 
 ### Phase 5: Deployment and evaluation
 
@@ -212,7 +212,7 @@ Deliver one live TypeScript workflow for synthetic domestic Indian suppliers. Bu
 | 3. Validation and decisions | 3/3 | Complete    | 2026-11-26 |
 | 4. Follow-up and dashboard | 3/4 verified | Controlled inbox verification pending | - |
 | 04.1. Product UI and accessibility | 4/4 | Complete    | 2026-11-26 |
-| 04.2. System design and performance | 0/3 | Ready to execute | - |
+| 04.2. System design and performance | 3/3 | Complete    | 2026-11-27 |
 | 5. Deployment and evaluation | 0/3 | Planned in advance | - |
 
 [Requirement traceability](REQUIREMENTS.md#traceability) · [Evaluation plan](../evals.md)

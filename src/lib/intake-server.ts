@@ -35,7 +35,15 @@ export function traceIntakePerformance(
   stage: PerformanceStage,
   startedAt: number,
   started: number,
-  counts: { documents?: number; objects?: number; pages?: number; active?: number; queued?: number } = {},
+  counts: {
+    documents?: number;
+    objects?: number;
+    pages?: number;
+    active?: number;
+    queued?: number;
+    hits?: number;
+    misses?: number;
+  } = {},
   runId?: string,
   result: "ok" | "failed" | "timeout" = "ok",
 ) {
@@ -234,12 +242,15 @@ export function readReview(ref: DocumentReference, uid: string, correctionId?: s
       });
       const parseAt = Date.now();
       const parseStarted = performance.now();
+      const cacheStats = { hits: 0, misses: 0 };
       const review = deriveReview(
         files,
         draft.edits,
         draft.version,
+        { uid, caseId: ref.id },
+        cacheStats,
       );
-      traceIntakePerformance(ref.id, "review-parse", parseAt, parseStarted, { pages });
+      traceIntakePerformance(ref.id, "review-parse", parseAt, parseStarted, { pages, ...cacheStats });
       if (!original) return review;
       return { ...review, correctionBase: {
         fileIds: original.files.map(({ id }) => id),

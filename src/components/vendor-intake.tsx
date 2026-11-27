@@ -15,6 +15,7 @@ import {
   type IntakeValues,
   type IntakeFile,
   type Candidate,
+  type PageTranscript,
 } from "@/lib/intake-model";
 import type { CorrectionTarget } from "@/lib/decision-model";
 import { Action, Alert, Disclosure, IntakeSteps, SelectField, StatusBadge } from "./ui";
@@ -150,15 +151,70 @@ export function VendorIntake({
     setAnnouncement(`${job.file.name}. ${status}`);
   }
 
+  async function uploadAndFinalize(job: Job, pages: PageTranscript[], signal: AbortSignal) {
+    try {
+      const { file } = job;
+      update(job, "Uploading evidence");
+      job.ticket ??= await responseData<Ticket>(
+        await guestFetch(
+          path,
+          json(
+            "POST",
+            { name: file.name, bytes: file.size, contentType: file.type, replaces: job.replaces },
+            signal,
+          ),
+        ),
+      );
+      const { url, headers, mode, id } = job.ticket;
+      const uploadStartedAt = Date.now();
+      const uploadStarted = performance.now();
+      const init: RequestInit = {
+        method: "PUT",
+        body: file,
+        headers,
+        signal,
+      };
+      const uploaded =
+        mode === "local"
+          ? await guestFetch(url, init)
+          : await fetch(url, {
+              ...init,
+              credentials: "omit",
+              redirect: "error",
+            });
+      if (!uploaded.ok && uploaded.status !== 412) {
+        if ([403, 410].includes(uploaded.status)) job.ticket = undefined;
+        await responseData(uploaded);
+      }
+      const result = await guestFetch(
+        path,
+        json("POST", { action: "finalize", id, pages,
+          uploadTiming: uploaded.ok ? browserTiming(uploadStartedAt, uploadStarted) : undefined,
+        }, signal),
+      );
+      if (result.status === 410) job.ticket = undefined;
+      setReview(await responseData<IntakeReview>(result));
+      jobs.current.delete(job.id);
+      setProgress((previous) => previous.filter(({ id }) => id !== job.id));
+      setAnnouncement(`${file.name}. Ready to review.`);
+    } catch (failure) {
+      if (signal.aborted) return;
+      update(job, `Upload failed. ${message(failure)}`, true);
+    }
+  }
+
   async function processFiles(list: Job[]) {
     if (controller.current) return;
     const batch = new AbortController();
     controller.current = batch;
     setBusy(true);
     const reader = createEvidenceReader();
+    // Bounded 2-lane overlap: 1 reader lane + 1 ordered upload/finalize lane (at most 1 prepared file waiting).
+    let activeUpload = Promise.resolve();
     try {
       for (const job of list) {
         batch.signal.throwIfAborted();
+        let pages: PageTranscript[];
         try {
           const { file } = job;
           if (
@@ -168,60 +224,22 @@ export function VendorIntake({
           )
             throw Error("Choose a PDF, PNG, JPEG or WebP file up to 10 MiB.");
           update(job, "Reading evidence");
-          const pages = await reader.read(file, batch.signal, (page, stage) =>
+          pages = await reader.read(file, batch.signal, (page, stage) =>
             update(
               job,
               `${stage === "ocr" ? "Recognising text on" : "Reading"} page ${page}`,
             ),
           );
-          update(job, "Uploading evidence");
-          job.ticket ??= await responseData<Ticket>(
-            await guestFetch(
-              path,
-              json(
-                "POST",
-                { name: file.name, bytes: file.size, contentType: file.type, replaces: job.replaces },
-                batch.signal,
-              ),
-            ),
-          );
-          const { url, headers, mode, id } = job.ticket;
-          const uploadStartedAt = Date.now();
-          const uploadStarted = performance.now();
-          const init: RequestInit = {
-            method: "PUT",
-            body: file,
-            headers,
-            signal: batch.signal,
-          };
-          const uploaded =
-            mode === "local"
-              ? await guestFetch(url, init)
-              : await fetch(url, {
-                  ...init,
-                  credentials: "omit",
-                  redirect: "error",
-                });
-          if (!uploaded.ok && uploaded.status !== 412) {
-            if ([403, 410].includes(uploaded.status)) job.ticket = undefined;
-            await responseData(uploaded);
-          }
-          const result = await guestFetch(
-            path,
-            json("POST", { action: "finalize", id, pages,
-              uploadTiming: uploaded.ok ? browserTiming(uploadStartedAt, uploadStarted) : undefined,
-            }, batch.signal),
-          );
-          if (result.status === 410) job.ticket = undefined;
-          setReview(await responseData<IntakeReview>(result));
-          jobs.current.delete(job.id);
-          setProgress((previous) => previous.filter(({ id }) => id !== job.id));
-          setAnnouncement(`${file.name}. Ready to review.`);
         } catch (failure) {
           if (batch.signal.aborted) break;
           update(job, `Upload failed. ${message(failure)}`, true);
+          continue;
         }
+        await activeUpload;
+        if (batch.signal.aborted) break;
+        activeUpload = uploadAndFinalize(job, pages, batch.signal);
       }
+      await activeUpload;
     } finally {
       void reader.close();
       if (controller.current === batch) controller.current = null;

@@ -122,7 +122,7 @@ export async function submitIntake(
         409,
       );
     const workspaceRecord = await tx.get(workspace);
-    const review = deriveReview(current, edits, version);
+    const review = deriveReview(current, edits, version, { uid, caseId });
     const now = FieldValue.serverTimestamp();
     const snapshot: IntakeRevision = {
       caseId,
