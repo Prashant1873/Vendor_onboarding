@@ -12,6 +12,20 @@ import {
 const maxDimension = 2000;
 export type ReadingProgress = (page: number, stage: "reading" | "ocr") => void;
 
+type ReadingStage = "file-read" | "pdf-load" | "pdf-probe" | "pdf-raster" | "image-decode" | "ocr-worker" | "ocr-recognize";
+
+async function measureReading<T>(stage: ReadingStage, work: () => Promise<T>, started = performance.now()) {
+  if (performance.getEntriesByName("ps2:capture", "mark").length === 0) return work();
+  let result = "failed";
+  try {
+    const value = await work();
+    result = "ok";
+    return value;
+  } finally {
+    performance.measure(`ps2:${stage}`, { start: started, detail: result });
+  }
+}
+
 const usable = (text: string) =>
   (text.match(/[\p{L}\p{N}]/gu)?.length ?? 0) >= 12;
 
@@ -101,17 +115,20 @@ export function createEvidenceReader() {
     const started = performance.now();
     const deadline = AbortSignal.any([signal, AbortSignal.timeout(45_000)]);
     try {
-      worker ??= import("tesseract.js").then(({ createWorker }) =>
-        createWorker("eng", 1, {
+      worker ??= measureReading("ocr-worker", async () => {
+        const { createWorker } = await import("tesseract.js");
+        return createWorker("eng", 1, {
           workerPath: "/ocr/tesseract/worker.min.js",
           corePath: "/ocr/tesseract",
           langPath: "/ocr/tesseract",
           workerBlobURL: false,
           cacheMethod: "none",
-        }),
-      );
+        });
+      });
       const active = await interruptible(worker, deadline);
-      const result = await interruptible(active.recognize(canvas), deadline);
+      const result = await measureReading("ocr-recognize", () =>
+        interruptible(active.recognize(canvas), deadline),
+      );
       const text = result.data.text.trim().slice(0, maxPageText);
       return {
         page,
@@ -130,7 +147,7 @@ export function createEvidenceReader() {
     }
   }
 
-  async function read(
+  async function readFile(
     file: File,
     signal: AbortSignal,
     progress: ReadingProgress,
@@ -139,7 +156,7 @@ export function createEvidenceReader() {
     if (file.size > maxFileBytes) throw Error("Choose a file up to 10 MiB.");
     if (file.type !== "application/pdf") {
       progress(1, "ocr");
-      const image = await createImageBitmap(file);
+      const image = await measureReading("image-decode", () => createImageBitmap(file));
       try {
         signal.throwIfAborted();
         const scale = Math.min(
@@ -159,10 +176,11 @@ export function createEvidenceReader() {
       }
     }
 
+    const loadStarted = performance.now();
     const loading = await loadBrowserPdf(file, signal);
     const pages: PageTranscript[] = [];
     try {
-      const pdf = await interruptible(loading.promise, signal);
+      const pdf = await measureReading("pdf-load", () => interruptible(loading.promise, signal), loadStarted);
       if (pdf.numPages > maxPages)
         throw Error(`Choose a PDF with up to ${maxPages} pages.`);
       for (let number = 1; number <= pdf.numPages; number++) {
@@ -171,7 +189,9 @@ export function createEvidenceReader() {
         const started = performance.now();
         const page = await interruptible(pdf.getPage(number), signal);
         try {
-          const content = await interruptible(page.getTextContent(), signal);
+          const content = await measureReading("pdf-probe", () =>
+            interruptible(page.getTextContent(), signal),
+          );
           const text = content.items
             .map((item) =>
               "str" in item ? item.str + (item.hasEOL ? "\n" : " ") : "",
@@ -208,7 +228,7 @@ export function createEvidenceReader() {
             viewport,
           });
           try {
-            await interruptible(render.promise, signal);
+            await measureReading("pdf-raster", () => interruptible(render.promise, signal));
             pages.push({ ...await ocr(canvas, number, signal), pdfProbeTiming: pdfTiming });
           } catch {
             render.cancel();
@@ -229,6 +249,10 @@ export function createEvidenceReader() {
     } finally {
       await loading.destroy();
     }
+  }
+
+  function read(file: File, signal: AbortSignal, progress: ReadingProgress) {
+    return measureReading("file-read", () => readFile(file, signal, progress));
   }
 
   return { read, close };

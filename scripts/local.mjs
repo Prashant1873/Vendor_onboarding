@@ -1,11 +1,18 @@
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
+import { appendFileSync, mkdtempSync, rmdirSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { createInterface } from "node:readline";
 import { setTimeout as delay } from "node:timers/promises";
 
 const require = createRequire(import.meta.url);
 const mode = process.argv[2];
-const origin = "http://127.0.0.1:3210";
+const perf = mode === "perf";
+const port = perf ? Number(process.env.PS2_PERF_PORT ?? 3210) : 3210;
+assert.ok(Number.isSafeInteger(port) && port > 1023 && port < 65536);
+const origin = `http://127.0.0.1:${port}`;
 const project = "demo-ps2";
 const endpoints = {
   FIREBASE_AUTH_EMULATOR_HOST: "127.0.0.1:9099",
@@ -26,6 +33,7 @@ const env = {
   PS2_TEST_ORIGIN: origin,
   NEXT_TELEMETRY_DISABLED: "1",
 };
+delete env.PS2_PERF_TRACE;
 
 if (mode === "smoke") {
   for (const host of Object.values(endpoints))
@@ -40,14 +48,24 @@ if (mode === "smoke") {
     "Auth, Firestore and Storage reachable. Firestore denied the unauthenticated read.",
   );
 } else {
-  assert.ok(["dev", "e2e"].includes(mode));
+  assert.ok(["dev", "e2e", "perf"].includes(mode));
+  const traceDir = perf ? mkdtempSync(join(tmpdir(), "ps2-perf-")) : undefined;
+  const traceFile = traceDir && join(traceDir, "spans.jsonl");
+  if (traceFile) env.PS2_PERF_TRACE = "1";
   const children = new Set();
-  function run(bin, args) {
+  function run(bin, args, collectTrace = false, childEnv = env) {
     const child = spawn(process.execPath, [require.resolve(bin), ...args], {
-      env,
-      stdio: "inherit",
+      env: childEnv,
+      stdio: collectTrace ? ["inherit", "pipe", "inherit"] : "inherit",
       detached: process.platform !== "win32",
     });
+    if (collectTrace && child.stdout) {
+      createInterface({ input: child.stdout }).on("line", (line) => {
+        const prefix = "PS2_PERF_SPAN ";
+        if (line.startsWith(prefix)) appendFileSync(traceFile, line.slice(prefix.length) + "\n");
+        else console.log(line);
+      });
+    }
     children.add(child);
     const done = new Promise((resolve, reject) => {
       child.once("error", reject);
@@ -84,8 +102,8 @@ if (mode === "smoke") {
     "--hostname",
     "127.0.0.1",
     "--port",
-    "3210",
-  ]);
+    String(port),
+  ], perf);
   try {
     if (mode === "dev") process.exitCode = await next.done;
     else {
@@ -99,12 +117,16 @@ if (mode === "smoke") {
         if (response?.ok) break;
         await delay(300);
       }
+      const testEnv = traceFile ? { ...env, PS2_PERF_TRACE: traceFile } : env;
       process.exitCode = await run("@playwright/test/cli", [
         "test",
         "--workers=1",
-      ]).done;
+        ...(perf ? ["tests/performance.spec.ts"] : ["--grep-invert", "@performance"]),
+      ], false, testEnv).done;
     }
   } finally {
     stop();
+    if (traceFile) rmSync(traceFile, { force: true });
+    if (traceDir) rmdirSync(traceDir);
   }
 }

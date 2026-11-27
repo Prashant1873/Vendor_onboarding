@@ -1,9 +1,9 @@
 import type { DocumentReference, DocumentSnapshot, Transaction } from "firebase-admin/firestore";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { isRecordId } from "./case-access";
 import { deriveReview } from "./evidence-fields";
 import type { IntakeRevision } from "./intake-revision";
-import { parseBrowserTiming } from "./run-events";
+import { browserTiming, parseBrowserTiming } from "./run-events";
 import {
   CaseUnavailableError,
   getFirebaseServices,
@@ -24,6 +24,28 @@ import {
   type IntakeValues,
   type PageTranscript,
 } from "./intake-model";
+
+type PerformanceStage =
+  | "storage-validation" | "review-read" | "review-parse" | "decision-transaction"
+  | "recovery-claim" | "recovery-eligibility" | "recovery-evidence"
+  | "document-ai-call" | "gemini-count-call" | "gemini-call";
+
+export function traceIntakePerformance(
+  caseId: string,
+  stage: PerformanceStage,
+  startedAt: number,
+  started: number,
+  counts: { documents?: number; objects?: number; pages?: number; active?: number; queued?: number } = {},
+  runId?: string,
+  result: "ok" | "failed" | "timeout" = "ok",
+) {
+  if (process.env.PS2_PERF_TRACE !== "1" || getFirebaseServices().mode !== "local") return;
+  const opaque = (id: string) => createHash("sha256").update(id).digest("hex").slice(0, 16);
+  console.info("PS2_PERF_SPAN " + JSON.stringify({
+    caseKey: opaque(caseId), ...(runId ? { runKey: opaque(runId) } : {}),
+    stage, ...browserTiming(startedAt, started), result, ...counts,
+  }));
+}
 
 export class IntakeError extends Error {
   constructor(
@@ -198,15 +220,27 @@ export async function readyFiles(tx: Transaction, ref: DocumentReference, select
 export function readReview(ref: DocumentReference, uid: string, correctionId?: string) {
   return getFirebaseServices().db.runTransaction(
     async (tx) => {
+      const readAt = Date.now();
+      const readStarted = performance.now();
       const draft = await ownDraft(tx, ref, uid, correctionId);
+      const files = await readyFiles(tx, ref, draft.correction?.files);
+      const pages = files.reduce((sum, file) => sum + file.pages.length, 0);
+      const original = draft.correction
+        ? (await tx.get(ref.collection("revisions").doc(draft.correction.revisionId))).data() as IntakeRevision | undefined
+        : undefined;
+      if (draft.correction && original?.caseId !== ref.id) throw new CaseUnavailableError();
+      traceIntakePerformance(ref.id, "review-read", readAt, readStarted, {
+        documents: 1 + files.length + pages + Number(Boolean(original)), pages,
+      });
+      const parseAt = Date.now();
+      const parseStarted = performance.now();
       const review = deriveReview(
-        await readyFiles(tx, ref, draft.correction?.files),
+        files,
         draft.edits,
         draft.version,
       );
-      if (!draft.correction) return review;
-      const original = (await tx.get(ref.collection("revisions").doc(draft.correction.revisionId))).data() as IntakeRevision | undefined;
-      if (original?.caseId !== ref.id) throw new CaseUnavailableError();
+      traceIntakePerformance(ref.id, "review-parse", parseAt, parseStarted, { pages });
+      if (!original) return review;
       return { ...review, correctionBase: {
         fileIds: original.files.map(({ id }) => id),
         edits: original.edits,
@@ -483,7 +517,11 @@ export async function finalizeUpload(
   const uploadTiming = parseBrowserTiming(input.uploadTiming);
   const { bucket, db } = getFirebaseServices();
   let generation: string;
+  const storageAt = Date.now();
+  const storageStarted = performance.now();
+  let objects = 0;
   try {
+    objects++;
     const [metadata] = await bucket.file(ticket.ref.path).getMetadata();
     generation = String(metadata.generation ?? "");
     if (
@@ -494,16 +532,19 @@ export async function finalizeUpload(
       throw new IntakeError(
         "The stored file does not match the upload ticket.",
       );
+    objects++;
     const [header] = await bucket
       .file(ticket.ref.path, { generation })
       .download({ start: 0, end: 11, validation: false });
     if (!matchesMime(header, ticket.get("contentType")))
       throw new IntakeError("The stored file type could not be verified.");
   } catch (error) {
+    traceIntakePerformance(ref.id, "storage-validation", storageAt, storageStarted, { objects }, undefined, "failed");
     if (isObject(error) && Number(error.code) === 404)
       throw new IntakeError("Upload this file before continuing.", 409);
     throw error;
   }
+  traceIntakePerformance(ref.id, "storage-validation", storageAt, storageStarted, { objects });
   await db.runTransaction(async (tx) => {
     const { ticket: fresh, draft } = await requireTicket(tx, ref, uid, ticket.id);
     if (fresh.get("state") === "ready") return;

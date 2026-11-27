@@ -18,7 +18,7 @@ import type {
   PageTranscript,
 } from "./intake-model";
 import type { IntakeRevision } from "./intake-revision";
-import { caseRef, IntakeError } from "./intake-server";
+import { caseRef, IntakeError, traceIntakePerformance } from "./intake-server";
 import { referenceVersion } from "./synthetic-references";
 
 export const decisionPolicy = { rulesVersion, referenceVersion };
@@ -32,7 +32,11 @@ export async function finalizeIntakeDecision(
   if (!isRecordId(runId)) throw new CaseUnavailableError();
   const record = caseRef(caseId);
   const run = record.collection("runs").doc(runId);
-  return getFirebaseServices().db.runTransaction(async (tx) => {
+  const commitAt = Date.now();
+  const commitStarted = performance.now();
+  let documentReads = 0;
+  const result = await getFirebaseServices().db.runTransaction(async (tx) => {
+    documentReads = 0;
     const [parent, current] = await tx.getAll(record, run);
     const revisionId = current.get("revisionId");
     if (
@@ -63,6 +67,7 @@ export async function finalizeIntakeDecision(
     const referenceDate =
       submittedAt?.toDate().toISOString().slice(0, 10) ?? "";
     const attempts = await tx.get(run.collection("attempts"));
+    documentReads = 3 + attempts.size;
     const files = new Map(revision.files.map((file) => [file.id, file]));
     const candidates: DecisionCandidate[] = [];
     const dates: DecisionDate[] = [];
@@ -72,6 +77,7 @@ export async function finalizeIntakeDecision(
       if (legacyFiles.has(file.id)) return legacyFiles.get(file.id);
       const fileRef = record.collection("files").doc(file.id);
       const stored = await tx.get(fileRef);
+      documentReads++;
       if (
         stored.get("caseId") !== caseId ||
         stored.get("objectPath") !== fileRef.path ||
@@ -83,6 +89,7 @@ export async function finalizeIntakeDecision(
       }
       const pages = (await tx.get(fileRef.collection("pages").orderBy("page")))
         .docs;
+      documentReads += pages.length;
       const legacyFile = {
         ...file,
         pages: pages
@@ -240,4 +247,8 @@ export async function finalizeIntakeDecision(
     }
     return decision;
   });
+  if (documentReads) traceIntakePerformance(
+    caseId, "decision-transaction", commitAt, commitStarted, { documents: documentReads }, runId,
+  );
+  return result;
 }

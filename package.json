@@ -17,6 +17,8 @@
     "check:local": "firebase emulators:exec --project demo-ps2 --only auth,firestore,storage \"node scripts/local.mjs smoke\"",
     "pretest:foundation": "node scripts/stage-ocr.mjs",
     "test:foundation": "firebase emulators:exec --project demo-ps2 --only auth,firestore,storage \"node scripts/local.mjs e2e\"",
+    "pretest:performance": "node scripts/stage-ocr.mjs",
+    "test:performance": "firebase emulators:exec --project demo-ps2 --only auth,firestore,storage \"node scripts/local.mjs perf\"",
     "test:runtime": "firebase emulators:exec --project demo-ps2 --only auth \"node --test scripts/runtime-contract.test.mjs\""
   },
   "dependencies": {
