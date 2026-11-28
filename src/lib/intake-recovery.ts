@@ -28,6 +28,7 @@ import {
   scopedPage,
   toPageFile,
   type ActiveRecovery,
+  type Attempt,
   type Target,
 } from "./recovery-store";
 import { recoveryToolLabels, type RunEvent } from "./run-events";
@@ -51,6 +52,7 @@ const localPerformanceProviders: RecoveryProviders = {
 
 async function measureProvider<T>(
   active: ActiveRecovery,
+  attempt: Attempt,
   stage: "document-ai-call" | "gemini-count-call" | "gemini-call",
   operation: () => Promise<T>,
 ) {
@@ -63,6 +65,7 @@ async function measureProvider<T>(
     result = error instanceof RecoveryTimeout ? "timeout" : "failed";
     throw error;
   } finally {
+    attempt.providerDurationMs = Math.round(performance.now() - started);
     traceIntakePerformance(active.record.id, stage, at, started, { active: 1 }, active.run.id, result);
   }
 }
@@ -189,7 +192,7 @@ async function runOcr(
     traceIntakePerformance(active.record.id, "recovery-evidence", evidenceAt, evidenceStarted,
       { documents: 8, objects: 1, pages: 1 }, active.run.id);
     const text = (
-      await measureProvider(active, "document-ai-call", () => providers.ocr!({
+      await measureProvider(active, claim, "document-ai-call", () => providers.ocr!({
         bytes, contentType: target.file.contentType, page: target.page,
       }))
     )
@@ -253,7 +256,7 @@ async function runModel(
   }
   let count: number;
   try {
-    count = await measureProvider(active, "gemini-count-call", () => model.count(input));
+    count = await measureProvider(active, countAttempt, "gemini-count-call", () => model.count(input));
     const countValid =
       Number.isSafeInteger(count) && count > 0 && count <= 2500;
     await finishAttempt(active, countAttempt, {
@@ -283,7 +286,7 @@ async function runModel(
   }
   let suggested: Target | undefined;
   try {
-    const reply = await measureProvider(active, "gemini-call", () => model.generate(input));
+    const reply = await measureProvider(active, generation, "gemini-call", () => model.generate(input));
     const usage = usableUsage(reply, count);
     if (!usage?.valid) {
       await finishAttempt(active, generation, {

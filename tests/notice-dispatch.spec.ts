@@ -79,7 +79,12 @@ test("an uncertain provider result retries the same payload and key and records 
   const delivered = await notice.get();
   expect(delivered.data()).toMatchObject({ state: "accepted", providerId: "resend-fixture", acceptedAt: expect.any(Number) });
   expect(delivered.get("deliveredAt")).toBeUndefined();
-  expect((await notice.collection("attempts").get()).size).toBe(2);
+  const recorded = (await notice.collection("attempts").orderBy("number").get()).docs;
+  expect(recorded.map((attempt) => attempt.data())).toEqual([
+    expect.objectContaining({ state: "retryable", errorCode: "provider-timeout", providerDurationMs: expect.any(Number) }),
+    expect.objectContaining({ state: "accepted", providerDurationMs: expect.any(Number) }),
+  ]);
+  for (const attempt of recorded) expect(attempt.get("providerDurationMs")).toBeGreaterThanOrEqual(0);
   const portal = await page.request.get(`/api/cases/${record.id}/runs/${run.id}`, { headers: guest.headers });
   expect((await portal.json()).notice).toMatchObject({ state: "accepted", reason, action });
 });

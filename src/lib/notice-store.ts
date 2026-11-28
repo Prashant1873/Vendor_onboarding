@@ -82,12 +82,18 @@ export async function dispatchNotice(uid: string, caseId: string, runId: string,
   });
   if (claim.state !== "claimed" || !transport) return claim.state;
   let delivery: NoticeDelivery;
-  try {
-    delivery = Date.now() + noticeTimeoutMs >= claim.expiresAt
-      ? { kind: "retryable", code: "claim-aged-before-dispatch" }
-      : await transport.send(claim.message, claim.key);
-  } catch {
-    delivery = { kind: "retryable", code: "transport-interrupted" };
+  let providerDurationMs: number | undefined;
+  if (Date.now() + noticeTimeoutMs >= claim.expiresAt) {
+    delivery = { kind: "retryable", code: "claim-aged-before-dispatch" };
+  } else {
+    const started = performance.now();
+    try {
+      delivery = await transport.send(claim.message, claim.key);
+    } catch {
+      delivery = { kind: "retryable", code: "transport-interrupted" };
+    } finally {
+      providerDurationMs = Math.round(performance.now() - started);
+    }
   }
   const now = Date.now();
   const nextAttemptAt = now + 5000 * 2 ** (claim.attempt - 1);
@@ -97,7 +103,8 @@ export async function dispatchNotice(uid: string, caseId: string, runId: string,
     const saved = await tx.get(notice);
     if (saved.get("lease.id") !== claimId) return;
     const outcome = delivery.kind === "accepted" ? { providerId: delivery.providerId, acceptedAt: now, errorCode: null } : { errorCode: delivery.code };
-    tx.update(attemptRef, { state, endedAt: now, durationMs: now - claim.startedAt, ...outcome });
+    tx.update(attemptRef, { state, endedAt: now, durationMs: now - claim.startedAt,
+      ...(providerDurationMs === undefined ? {} : { providerDurationMs }), ...outcome });
     tx.update(notice, { state, lease: null, nextAttemptAt: canRetry ? nextAttemptAt : null, ...outcome });
   });
   return state;

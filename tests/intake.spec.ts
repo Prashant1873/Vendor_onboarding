@@ -370,6 +370,7 @@ test("submission replay and recovery are owner-scoped, durable and bounded", asy
       expect.objectContaining({
         provider: "document-ai",
         state: "timeout",
+        providerDurationMs: expect.any(Number),
         page: 1,
       }),
       expect.objectContaining({

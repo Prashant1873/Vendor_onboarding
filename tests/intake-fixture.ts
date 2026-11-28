@@ -3,9 +3,10 @@ export function scannedPdf(
   width: number,
   height: number,
   page = 1,
+  mediaBox = { width, height },
 ) {
   const image = `${jpeg.toString("hex")}>`;
-  const draw = `q ${width} 0 0 ${height} 0 0 cm /Scan Do Q`;
+  const draw = `q ${mediaBox.width} 0 0 ${mediaBox.height} 0 0 cm /Scan Do Q`;
   const firstPage =
     "BT /F1 18 Tf 50 700 Td (This unselected page must not appear in the OCR result.) Tj ET";
   const pdfPages =
@@ -13,7 +14,7 @@ export function scannedPdf(
   const objects = [
     "<< /Type /Catalog /Pages 2 0 R >>",
     `<< /Type /Pages ${pdfPages} >>`,
-    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${width} ${height}] /Resources << /XObject << /Scan 4 0 R >> >> /Contents 5 0 R >>`,
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${mediaBox.width} ${mediaBox.height}] /Resources << /XObject << /Scan 4 0 R >> >> /Contents 5 0 R >>`,
     `<< /Type /XObject /Subtype /Image /Width ${width} /Height ${height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter [/ASCIIHexDecode /DCTDecode] /Length ${image.length} >>\nstream\n${image}\nendstream`,
     `<< /Length ${draw.length} >>\nstream\n${draw}\nendstream`,
   ];

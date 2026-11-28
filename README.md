@@ -31,6 +31,21 @@ npm run build
 
 The public web project and API key are build settings. Match the runtime project to the build. The server reads `PS2_FIREBASE_PROJECT_ID` and `PS2_STORAGE_BUCKET` and uses Application Default Credentials. The image sets `PS2_APP_ENV=cloud`, binds to all interfaces and accepts the assigned `PORT`. Cloud Run rejects emulator settings. Production provisioning in Phase 5 enables Firebase anonymous sign-in, deploys the checked-in deny-all client rules, and grants the runtime service account private bucket read access and signing permissions.
 
+### Cloud Build candidate
+
+Configure a Cloud Build trigger for the trusted release branch of the GitHub repository. Use `cloudbuild.yaml` and a dedicated build service account with Artifact Registry Writer on the release repository, Logs Writer, Cloud Run Developer, and Service Account User on the app runtime service account. Set `_FIREBASE_WEB_API_KEY` to the Firebase web configuration key, `_RUNTIME_ACCOUNT` to the runtime service account, `_STORAGE_BUCKET` to the private evidence bucket, and `_DOCUMENT_AI_VERSION` to the full processor-version resource. Set `_DEPLOY=true` to deploy by digest. The first deployment starts private. Later deployments preserve the existing traffic split until promotion. Configure public application ingress on the evaluator service after review, then set the bucket CORS origin to the exact stable service URL. Keep the Resend key in Secret Manager and out of build substitutions. [Cloud Build deployment](https://docs.cloud.google.com/build/docs/deploying-builds/deploy-cloud-run)
+
+Run the release browser checks from a fresh Chromium context with the stable HTTPS origin and outbound email disabled for routine matrix runs.
+
+```powershell
+$env:PS2_RELEASE_LIVE = '1'
+$env:PS2_TEST_ORIGIN = '<https evaluator origin>'
+npx --no-install playwright test tests/release-smoke.spec.ts
+npx --no-install playwright test tests/release-evaluation.spec.ts --grep 'hosted correctness'
+```
+
+Use the same image on an isolated configuration with Gemini disabled and set `PS2_RELEASE_MODEL_DISABLED=1` for the `hosted model-disabled` checks. Set `PS2_RELEASE_BENCH=1` and `PS2_RELEASE_REVISION` for the `hosted timing` checks. The benchmark defaults to 20 repeat samples per path. Pass the resulting `release-timings.json` files to `node scripts/summarize-release-timings.mjs`. Clear `PS2_RELEASE_LIVE` before running the emulator suite.
+
 ```sh
 docker build --build-arg NEXT_PUBLIC_FIREBASE_PROJECT_ID=ps2-cloud-test --build-arg NEXT_PUBLIC_FIREBASE_API_KEY=cloud-smoke-web-key -t ps2-foundation .
 docker run --rm -p 127.0.0.1:8087:8087 -e PORT=8087 -e PS2_FIREBASE_PROJECT_ID=ps2-cloud-test -e PS2_STORAGE_BUCKET=ps2-cloud-test.appspot.com ps2-foundation

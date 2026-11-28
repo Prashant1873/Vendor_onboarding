@@ -1,0 +1,72 @@
+substitutions:
+  _REGION: us-central1
+  _REPOSITORY: ps2-demo
+  _SERVICE: ps2-vendor
+  _FIREBASE_WEB_API_KEY: ''
+  _RUNTIME_ACCOUNT: ''
+  _STORAGE_BUCKET: ''
+  _DOCUMENT_AI_VERSION: ''
+  _GEMINI_MODEL: gemini-3.5-flash-lite
+  _SOURCE_REVISION: ''
+  _DEPLOY: 'false'
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+
+timeout: 1200s
+
+steps:
+  - id: build-and-test
+    name: gcr.io/cloud-builders/docker
+    entrypoint: bash
+    env:
+      - 'SOURCE_COMMIT=$COMMIT_SHA'
+      - 'MANUAL_SOURCE=${_SOURCE_REVISION}'
+      - 'FIREBASE_WEB_API_KEY=${_FIREBASE_WEB_API_KEY}'
+      - 'IMAGE=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_SERVICE}:$BUILD_ID'
+    args:
+      - -euc
+      - |
+        source_commit="$${SOURCE_COMMIT:-$$MANUAL_SOURCE}"
+        [[ "$$source_commit" =~ ^[0-9a-f]{40}$$ ]] || { echo 'A full source commit is required.' >&2; exit 1; }
+        [[ -n "$$FIREBASE_WEB_API_KEY" ]] || { echo 'Firebase Web API key is required.' >&2; exit 1; }
+        printf '%s' "$$source_commit" > /workspace/.release-source
+        docker build --label "org.opencontainers.image.revision=$$source_commit" \
+          --build-arg NEXT_PUBLIC_FIREBASE_PROJECT_ID="$PROJECT_ID" \
+          --build-arg NEXT_PUBLIC_FIREBASE_API_KEY="$$FIREBASE_WEB_API_KEY" \
+          --tag "$$IMAGE" .
+        docker run --rm --entrypoint node "$$IMAGE" -e \
+          'if (process.getuid() === 0) process.exit(1)'
+        docker push "$$IMAGE"
+
+  - id: resolve-digest-and-deploy
+    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
+    entrypoint: bash
+    env:
+      - 'IMAGE=${_REGION}-docker.pkg.dev/$PROJECT_ID/${_REPOSITORY}/${_SERVICE}'
+      - 'RUNTIME_ACCOUNT=${_RUNTIME_ACCOUNT}'
+      - 'STORAGE_BUCKET=${_STORAGE_BUCKET}'
+      - 'DOCUMENT_AI_VERSION=${_DOCUMENT_AI_VERSION}'
+      - 'GEMINI_MODEL=${_GEMINI_MODEL}'
+      - 'DEPLOY=${_DEPLOY}'
+    args:
+      - -euc
+      - |
+        digest="$$(gcloud artifacts docker images describe "$$IMAGE:$BUILD_ID" --format='value(image_summary.digest)')"
+        [[ "$$digest" =~ ^sha256:[0-9a-f]{64}$$ ]] || { echo 'Could not resolve the pushed image digest.' >&2; exit 1; }
+        echo "Source $$(cat /workspace/.release-source) image $$IMAGE@$$digest"
+        case "$$DEPLOY" in
+          false) exit 0 ;;
+          true) ;;
+          *) echo 'Expected _DEPLOY to be true or false.' >&2; exit 1 ;;
+        esac
+        [[ -n "$$RUNTIME_ACCOUNT" && -n "$$STORAGE_BUCKET" && -n "$$DOCUMENT_AI_VERSION" && -n "$$GEMINI_MODEL" ]]
+        routing=(--no-traffic)
+        service="$$(gcloud run services list --quiet --project '$PROJECT_ID' --region '${_REGION}' \
+          --filter='metadata.name=${_SERVICE}' --format='value(metadata.name)')"
+        if [[ -z "$$service" ]]; then routing=(); fi
+        gcloud run deploy '${_SERVICE}' --quiet --project '$PROJECT_ID' --region '${_REGION}' \
+          --image "$$IMAGE@$$digest" --service-account "$$RUNTIME_ACCOUNT" "$${routing[@]}" \
+          --update-labels "source-commit=$$(cat /workspace/.release-source),cloud-build=$BUILD_ID" \
+          --update-env-vars "PS2_APP_ENV=cloud,PS2_FIREBASE_PROJECT_ID=$PROJECT_ID,PS2_STORAGE_BUCKET=$$STORAGE_BUCKET,PS2_DOCUMENT_AI_PROCESSOR_VERSION=$$DOCUMENT_AI_VERSION,PS2_GEMINI_MODEL=$$GEMINI_MODEL,PS2_GEMINI_LOCATION=global" \
+          --min-instances=0 --max-instances=3 --memory=512Mi --timeout=120s

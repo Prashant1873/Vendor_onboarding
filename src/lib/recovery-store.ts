@@ -26,7 +26,7 @@ type AttemptOutcome = {
   usage?: Usage;
   recoveredPage?: PageTranscript;
 };
-type Attempt = { id: string; startedAt: number };
+export type Attempt = { id: string; startedAt: number; providerDurationMs?: number };
 const leaseDuration = 180_000;
 
 export function attemptId(provider: Provider, target: Target) {
@@ -247,6 +247,7 @@ export async function finishAttempt(
       ...result,
       endedAt,
       durationMs: endedAt - attempt.startedAt,
+      ...(attempt.providerDurationMs === undefined ? {} : { providerDurationMs: attempt.providerDurationMs }),
     });
     if (result.state === "budget-stopped")
       tx.update(active.run, { modelStopped: true });
