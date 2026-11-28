@@ -38,7 +38,8 @@ export async function uploadReleaseFiles(page: Page, files: Upload[], selecting?
   await page.getByLabel("Choose files from this device").setInputFiles(files);
 }
 
-export function requireCaseId(page: Page) {
+export async function requireCaseId(page: Page) {
+  await page.waitForURL(/\/vendor\/cases\/[A-Za-z0-9]{20}$/);
   const caseId = new URL(page.url()).pathname.split("/").at(-1);
   if (!caseId || !/^[A-Za-z0-9]{20}$/.test(caseId)) throw Error("Missing vendor case ID.");
   return caseId;

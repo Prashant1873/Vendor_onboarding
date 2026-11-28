@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { writeFile } from "node:fs/promises";
+import { cpus, platform } from "node:os";
 import { expect, test, type Page } from "@playwright/test";
 import { decisionFixtures, gstin, legalName, pan } from "./decision-fixtures";
 import { enterRelease, exactSourcePath, liveRelease, readReleaseRun, requireCaseId, uploadReleaseFiles, type ReleaseRun } from "./release-browser";
@@ -69,7 +70,7 @@ async function submitFixture(page: Page, scenario: ReleaseCase, expected = relea
   const headers = await enterRelease(page);
   const files = await releaseFiles(page, scenario);
   await page.getByRole("button", { name: "Start application" }).click();
-  const caseId = requireCaseId(page);
+  const caseId = await requireCaseId(page);
   if (procurement) await procurement.goto("/procurement");
   let start = performance.now();
   if (procurement) await page.evaluate(() => performance.mark("ps2:capture"));
@@ -97,7 +98,8 @@ async function submitFixture(page: Page, scenario: ReleaseCase, expected = relea
   const browserStages = procurement ? await page.evaluate(() => performance.getEntriesByType("measure")
     .filter(({ name }) => name.startsWith("ps2:"))
     .map(({ name, duration }) => ({ label: name.slice(4), durationMs: Math.round(duration) }))) : [];
-  return { caseId, headers, ...saved, acknowledgementMs, decisionMs, procurementVisibleAt, browserStages };
+  return { caseId, headers, ...saved, acknowledgementMs, decisionMs, procurementVisibleAt, browserStages,
+    fileBytes: files.map(({ buffer }) => buffer.byteLength) };
 }
 
 async function verifySource(page: Page, run: ReleaseRun, filename: string, headers: Record<string, string>, finding?: ReturnType<typeof verifyDecision>) {
@@ -146,9 +148,10 @@ for (const scenario of Object.keys(releaseCases) as ReleaseCase[]) {
     } else {
       await verifyProcurement(page, caseId, expected);
     }
-    await info.attach("release-result", { contentType: "application/json", body: JSON.stringify({ fixtureVersion, scenario,
-      caseKey: key(caseId), runKey: key(run.run.id), status: run.decision?.status, referenceDate: run.decision?.referenceDate,
-      tools: run.attempts.map(({ provider, state, providerDurationMs, usage }) => ({ provider, state, providerDurationMs, usage })) }) });
+    await writeFile(info.outputPath("release-result.json"), JSON.stringify({ fixtureVersion, scenario,
+      caseKey: key(caseId), runKey: key(run.run.id), revisionKey: key(run.run.revisionId!),
+      status: run.decision?.status, referenceDate: run.decision?.referenceDate,
+      tools: run.attempts.map(({ provider, state, providerDurationMs, usage }) => ({ provider, state, providerDurationMs, usage })) }, null, 2));
   });
 }
 
@@ -176,28 +179,32 @@ for (const scenario of ["happy path", "browser OCR", "recoverable scan"] as cons
     if (!revision) throw Error("Set PS2_RELEASE_REVISION to the recorded Cloud Run revision.");
     test.setTimeout((warmSamples + 1) * 180_000);
     const samples = [];
-    for (let index = 0; index <= warmSamples; index++) {
-      const context = await browser.newContext({ baseURL });
-      try {
+    const context = await browser.newContext({ baseURL });
+    const device = `${platform()} · ${cpus()[0]?.model ?? "CPU unavailable"}`;
+    try {
+      for (let index = 0; index <= warmSamples; index++) {
         const page = await context.newPage();
         const procurement = await context.newPage();
-        const { run, caseId, acknowledgementMs, decisionMs, procurementVisibleAt, browserStages } = await submitFixture(page, scenario, expectedApproved, procurement);
+        const { run, caseId, acknowledgementMs, decisionMs, procurementVisibleAt, browserStages, fileBytes } = await submitFixture(page, scenario, expectedApproved, procurement);
         verifyTools(run, scenario);
         verifyDecision(run, expectedApproved);
         const publishedAt = run.events.find(({ id }) => id === "decision")?.at;
         if (publishedAt === undefined || procurementVisibleAt === undefined) throw Error("Decision publication or observation time missing.");
-        samples.push({ scenario, category: index === 0 ? "first-observed-fresh-browser" : "repeat-fresh-browser", revision, fixtureVersion,
+        samples.push({ scenario, category: index === 0 ? "cold-browser" : "warm-browser", revision, fixtureVersion,
           caseKey: key(caseId), runKey: key(run.run.id), revisionKey: key(run.run.revisionId!), outcome: run.decision?.status,
           rulesVersion: run.decision?.rulesVersion, referenceDate: run.decision?.referenceDate,
-          browser: browser.version(), network: "observed, unthrottled", serviceStart: "unclassified",
+          browser: browser.version(), device, fileBytes, network: "observed, unthrottled", serviceStart: "unclassified",
           acknowledgementMs, decisionMs, publicationToProcurementMs: procurementVisibleAt - publishedAt,
           publicationClock: "unverified client vs Firestore UTC clocks", browserStages,
           stages: run.events.map(({ label, durationMs, outcome }) => ({ label, durationMs, outcome })),
           attempts: run.attempts.map(({ provider, state, providerDurationMs, usage }) => ({ provider, state, providerDurationMs, usage })) });
-      } finally {
-        await context.close();
+        await writeFile(info.outputPath("release-timings.json"), JSON.stringify(samples, null, 2));
+        await procurement.close();
+        await page.evaluate(() => localStorage.clear());
+        await page.close();
       }
+    } finally {
+      await context.close();
     }
-    await writeFile(info.outputPath("release-timings.json"), JSON.stringify(samples, null, 2));
   });
 }

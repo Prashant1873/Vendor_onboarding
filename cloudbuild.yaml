@@ -69,4 +69,5 @@ steps:
           --image "$$IMAGE@$$digest" --service-account "$$RUNTIME_ACCOUNT" "$${routing[@]}" \
           --update-labels "source-commit=$$(cat /workspace/.release-source),cloud-build=$BUILD_ID" \
           --update-env-vars "PS2_APP_ENV=cloud,PS2_FIREBASE_PROJECT_ID=$PROJECT_ID,PS2_STORAGE_BUCKET=$$STORAGE_BUCKET,PS2_DOCUMENT_AI_PROCESSOR_VERSION=$$DOCUMENT_AI_VERSION,PS2_GEMINI_MODEL=$$GEMINI_MODEL,PS2_GEMINI_LOCATION=global" \
+          --remove-env-vars PS2_NOTICE_FROM,PS2_NOTICE_RECIPIENT,PS2_NOTICE_ORIGIN --remove-secrets RESEND_API_KEY \
           --min-instances=0 --max-instances=3 --memory=512Mi --timeout=120s

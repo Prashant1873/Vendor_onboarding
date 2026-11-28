@@ -13,7 +13,7 @@ function expectPrivate(headers: Record<string, string>) {
 async function submitApproved(page: Page, upload?: (request: Request) => void) {
   const headers = await enterRelease(page);
   await page.getByRole("button", { name: "Start application" }).click();
-  const caseId = requireCaseId(page);
+  const caseId = await requireCaseId(page);
   if (upload) page.on("request", upload);
   await chooseReleaseSample(page, 1);
   await page.getByRole("button", { name: "Review details" }).click();
