@@ -1,6 +1,10 @@
 # PS-2 Vendor Onboarding
 
-Each browser gets a private Firebase guest identity. Open the Vendor Portal to start or continue a draft, choose synthetic documents through **Upload Document**, review the extracted details, and select **Submit for review**. Procurement can inspect the saved case and recovery history through its case link. Evidence processing shows the saved revision, original page sources, and recovery attempts. Business decisions are delivered in Phase 3.
+Each browser gets a private Firebase guest identity. The app evaluates synthetic Indian vendor evidence and returns an Approved, Pending, or Rejected decision with the reason, source evidence, and any corrective action.
+
+## Live demo
+
+Open **Vendor Portal**, start an application and pick **Vendor 1** in **Vendor’s Desktop** for an approval, or **Vendor 3** to correct a missing bank account holder. Use **Procurement Workspace** in the same browser to inspect the saved decisions, sources, and run history. Use fictional evidence. [Open the live demo](https://ps2-vendor-k6ya6apydq-uc.a.run.app) · [Evaluator handoff](.planning/phases/05-deployment-and-evaluation/05-SUBMISSION.md)
 
 ## Local development
 

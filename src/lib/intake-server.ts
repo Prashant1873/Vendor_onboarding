@@ -47,7 +47,7 @@ export function traceIntakePerformance(
   runId?: string,
   result: "ok" | "failed" | "timeout" = "ok",
 ) {
-  if (process.env.PS2_PERF_TRACE !== "1" || getFirebaseServices().mode !== "local") return;
+  if (process.env.PS2_PERF_TRACE !== "1") return;
   const opaque = (id: string) => createHash("sha256").update(id).digest("hex").slice(0, 16);
   console.info("PS2_PERF_SPAN " + JSON.stringify({
     caseKey: opaque(caseId), ...(runId ? { runKey: opaque(runId) } : {}),
