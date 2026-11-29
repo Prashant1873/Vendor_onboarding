@@ -50,8 +50,8 @@ The current decision and eligible follow-up record are published together. Phase
 
 ### Release configuration
 
-- Cloud Run evaluator traffic uses `ps2-vendor-00006-89n` with live draft intake progress, private Firebase ownership, signed Storage evidence, and in-app correction notices. [Live draft verification](quick/261129-k3v-show-draft-intake-progress-in-procuremen/261129-k3v-SUMMARY.md)
-- Resend delivery was verified on a controlled revision. Its test secret was disabled. The welcome uses the verified display-font fallback. [Inbox evidence](phases/05-deployment-and-evaluation/05-INBOX-UAT.md)
+- Cloud Run evaluator traffic uses `ps2-vendor-00010-4tx` with live draft intake, private Firebase ownership, and decision emails for the authorized demo inbox. [Approval receipt verification](quick/261129-kgn-collect-vendor-email-and-send-approval-n/261129-kgn-SUMMARY.md)
+- The welcome uses the verified display-font fallback. Earlier controlled follow-up receipts are recorded in [Phase 5 inbox evidence](phases/05-deployment-and-evaluation/05-INBOX-UAT.md).
 
 ### Quick Tasks Completed
 
@@ -63,6 +63,7 @@ The current decision and eligible follow-up record are published together. Phase
 | 4 | Darken the navy canvas and remove background gradients | 2026-11-26 | c79b800 | Verified | — |
 | 261127-b9o | Redesign the vendor desktop | 2026-11-27 | 5a8abdc | Verified | [261127-b9o-redesign-the-vendor-desktop](./quick/261127-b9o-redesign-the-vendor-desktop/) |
 | 261129-k3v | Show draft intake progress in Procurement | 2026-11-29 | ec1f3e1 | Verified and deployed | [261129-k3v](./quick/261129-k3v-show-draft-intake-progress-in-procuremen/) |
+| 261129-kgn | Collect vendor email and send approval notices | 2026-11-29 | 605dbba | Verified and deployed | [261129-kgn](./quick/261129-kgn-collect-vendor-email-and-send-approval-n/) |
 
 ### Roadmap Evolution
 

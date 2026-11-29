@@ -1,5 +1,5 @@
 ---
-status: in-progress
+status: complete
 ---
 
 # Collect vendor email and send approval notices
