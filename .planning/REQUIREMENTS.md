@@ -39,7 +39,7 @@
 
 - [x] **VENDOR-01**: Show the vendor the current decision, specific reason, and evidence or correction needed.
 - [x] **VENDOR-02**: Let the vendor replace evidence or correct data and resubmit as a new revision while preserving prior results.
-- [ ] **NOTICE-01**: Publish an in-app notice and a Resend email for each applicable non-approved decision, using the saved reason and an authenticated case link.
+- [x] **NOTICE-01**: Publish an in-app notice and a Resend email for each applicable non-approved decision, using the saved reason and an authenticated case link.
 - [x] **NOTICE-02**: Track provider acceptance and failures separately from inbox delivery, preserve the in-app notice on email failure, and deduplicate retries.
 - [x] **VIEW-01**: Show a live timeline and in-app Run Log from the same persisted run events, with timestamps, tool calls and skips, durations, outcomes, and authorised links to findings and evidence.
 - [x] **VIEW-02**: Provide a read-only procurement case list with search, status filters, evidence comparison, and complete revision history.
@@ -52,18 +52,18 @@
 
 ### System design and performance
 
-- [ ] **PERF-01**: Profile the completed flows and record comparable before-and-after latency, per-stage timings, cold starts, and resource or provider costs against the evaluation targets.
-- [ ] **PERF-02**: Improve a measured bottleneck with versioned, authorization-scoped caching, bounded concurrency for independent work, and targeted changes to redundant I/O where the traces justify them.
-- [ ] **PERF-03**: Verify that cache hits, invalidation, retries, and concurrent work preserve isolation, evidence provenance, deterministic decisions, revision ordering, recovery budgets, and notification idempotency.
+- [x] **PERF-01**: Profile the completed flows and record comparable before-and-after latency, per-stage timings, cold starts, and resource or provider costs against the evaluation targets.
+- [x] **PERF-02**: Improve a measured bottleneck with versioned, authorization-scoped caching, bounded concurrency for independent work, and targeted changes to redundant I/O where the traces justify them.
+- [x] **PERF-03**: Verify that cache hits, invalidation, retries, and concurrent work preserve isolation, evidence provenance, deterministic decisions, revision ordering, recovery budgets, and notification idempotency.
 
 ### Deployment and evaluation
 
-- [ ] **RELEASE-01**: Deploy the GitHub-backed application to Cloud Run through Cloud Build and verify access to both demo views from a fresh session.
-- [ ] **EVAL-01**: Verify the happy path, four case-study edge cases, tool recovery, cross-case isolation, revision ordering, and exact evidence and decisions against the synthetic fixture manifest. Verify that the evaluator can start a fixture and trace its decision through the frontend timeline, Run Log, and evidence.
-- [ ] **EVAL-02**: Record end-to-end response and per-tool timings, warm and cold runs, retries, and observed results against the evaluation budgets.
-- [ ] **EVAL-03**: Demonstrate zero Gemini calls on deterministic paths and bounded Gemini calls and tokens on the designated recovery fixture.
-- [ ] **EVAL-04**: Verify controlled inbox delivery, recipient, case link, reason, next action, masking, failure handling, and deduplication.
-- [ ] **RELEASE-02**: Prepare the live demo URL and a recording of at most five minutes in which the evaluator can see the run status, decision, and reason for the happy path and at least one edge case.
+- [x] **RELEASE-01**: Deploy the GitHub-backed application to Cloud Run through Cloud Build and verify access to both demo views from a fresh session.
+- [x] **EVAL-01**: Verify the happy path, four case-study edge cases, tool recovery, cross-case isolation, revision ordering, and exact evidence and decisions against the synthetic fixture manifest. Verify that the evaluator can start a fixture and trace its decision through the frontend timeline, Run Log, and evidence.
+- [x] **EVAL-02**: Record end-to-end response and per-tool timings, warm and cold runs, retries, and observed results against the evaluation budgets.
+- [x] **EVAL-03**: Demonstrate zero Gemini calls on deterministic paths and bounded Gemini calls and tokens on the designated recovery fixture.
+- [x] **EVAL-04**: Verify controlled inbox delivery, recipient, case link, reason, next action, masking, failure handling, and deduplication.
+- [x] **RELEASE-02**: Prepare the live demo URL and a recording of at most five minutes in which the evaluator can see the run status, decision, and reason for the happy path and at least one edge case.
 
 ## v2 Requirements
 
@@ -100,22 +100,22 @@
 | DECISION-03 | Phase 3 | Complete |
 | VENDOR-01 | Phase 4 | Verified locally |
 | VENDOR-02 | Phase 4 | Verified locally |
-| NOTICE-01 | Phase 4 | Implemented, controlled inbox receipt pending |
+| NOTICE-01 | Phase 4 | Verified with controlled Resend and Gmail receipts |
 | NOTICE-02 | Phase 4 | Verified with injected provider |
 | VIEW-01 | Phase 4 | Verified locally |
 | VIEW-02 | Phase 4 | Verified locally |
 | DEMO-01 | Phase 4 | Verified locally |
 | UI-02 | Phase 04.1 | Complete |
 | UI-03 | Phase 04.1 | Complete |
-| PERF-01 | Phase 04.2 | Pending |
-| PERF-02 | Phase 04.2 | Pending |
-| PERF-03 | Phase 04.2 | Pending |
-| RELEASE-01 | Phase 5 | Pending |
-| EVAL-01 | Phase 5 | Pending |
-| EVAL-02 | Phase 5 | Pending |
-| EVAL-03 | Phase 5 | Pending |
-| EVAL-04 | Phase 5 | Pending |
-| RELEASE-02 | Phase 5 | Pending |
+| PERF-01 | Phase 04.2 | Verified in the matched 20-sample performance suite |
+| PERF-02 | Phase 04.2 | Complete |
+| PERF-03 | Phase 04.2 | Verified in foundation and performance regressions |
+| RELEASE-01 | Phase 5 | Verified on the promoted Cloud Run revision |
+| EVAL-01 | Phase 5 | Eight hosted cases passed, with access and revision regressions |
+| EVAL-02 | Phase 5 | Verified with 21 hosted timings and separate startup and provider spans |
+| EVAL-03 | Phase 5 | Verified zero Gemini on deterministic paths and bounded grounded recovery |
+| EVAL-04 | Phase 5 | Verified with three controlled Gmail receipts |
+| RELEASE-02 | Phase 5 | Live evaluator URL and 94-second recording delivered |
 
 **Coverage:** 34 v1 requirements, 34 mapped, 0 unmapped.
 

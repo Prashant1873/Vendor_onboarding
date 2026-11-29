@@ -1,0 +1,1106 @@
+[
+  {
+    "revision": "ps2-vendor-00001-2rs",
+    "scenario": "browser OCR",
+    "category": "cold-browser",
+    "fixtureVersion": "ps2-release-v1",
+    "outcomes": {
+      "Approved": 1
+    },
+    "acknowledgementMs": {
+      "n": 1,
+      "p50": 477,
+      "p95": 477,
+      "max": 477
+    },
+    "decisionMs": {
+      "n": 1,
+      "p50": 19750,
+      "p95": 19750,
+      "max": 19750
+    },
+    "publicationToProcurementMs": {
+      "n": 1,
+      "p50": 1341,
+      "p95": 1341,
+      "max": 1341,
+      "clock": {
+        "unverified client vs Firestore UTC clocks": 1
+      }
+    },
+    "browser": {
+      "file-read": {
+        "n": 4,
+        "p50": 437,
+        "p95": 6813,
+        "max": 6813,
+        "outcomes": {
+          "observed": 4
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      },
+      "pdf-load": {
+        "n": 4,
+        "p50": 416,
+        "p95": 2239,
+        "max": 2239,
+        "outcomes": {
+          "observed": 4
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      },
+      "pdf-probe": {
+        "n": 4,
+        "p50": 18,
+        "p95": 20,
+        "max": 20,
+        "outcomes": {
+          "observed": 4
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      },
+      "pdf-raster": {
+        "n": 1,
+        "p50": 34,
+        "p95": 34,
+        "max": 34,
+        "outcomes": {
+          "observed": 1
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      },
+      "ocr-worker": {
+        "n": 1,
+        "p50": 5190,
+        "p95": 5190,
+        "max": 5190,
+        "outcomes": {
+          "observed": 1
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      },
+      "ocr-recognize": {
+        "n": 1,
+        "p50": 1126,
+        "p95": 1126,
+        "max": 1126,
+        "outcomes": {
+          "observed": 1
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      }
+    },
+    "stages": {
+      "PDF.js text extraction": {
+        "n": 4,
+        "p50": 19,
+        "p95": 21,
+        "max": 21,
+        "outcomes": {
+          "readable": 3,
+          "OCR needed": 1
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      },
+      "Evidence upload": {
+        "n": 4,
+        "p50": 1856,
+        "p95": 2125,
+        "max": 2125,
+        "outcomes": {
+          "uploaded": 4
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      },
+      "Browser OCR": {
+        "n": 1,
+        "p50": 6316,
+        "p95": 6316,
+        "max": 6316,
+        "outcomes": {
+          "readable": 1
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      },
+      "Submission received": {
+        "n": 0,
+        "outcomes": {
+          "saved": 1
+        },
+        "unknownUsage": 0,
+        "unmeasured": 1
+      },
+      "Evidence processing": {
+        "n": 0,
+        "outcomes": {
+          "started": 1
+        },
+        "unknownUsage": 0,
+        "unmeasured": 1
+      },
+      "Document AI": {
+        "n": 0,
+        "outcomes": {
+          "skipped": 1
+        },
+        "unknownUsage": 0,
+        "unmeasured": 1
+      },
+      "Gemini": {
+        "n": 0,
+        "outcomes": {
+          "skipped": 1
+        },
+        "unknownUsage": 0,
+        "unmeasured": 1
+      },
+      "Evidence ready": {
+        "n": 0,
+        "outcomes": {
+          "completed": 1
+        },
+        "unknownUsage": 0,
+        "unmeasured": 1
+      },
+      "Deterministic checks": {
+        "n": 1,
+        "p50": 0,
+        "p95": 0,
+        "max": 0,
+        "outcomes": {
+          "completed": 1
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      },
+      "Decision saved": {
+        "n": 0,
+        "outcomes": {
+          "Approved": 1
+        },
+        "unknownUsage": 0,
+        "unmeasured": 1
+      }
+    },
+    "providers": {}
+  },
+  {
+    "revision": "ps2-vendor-00001-2rs",
+    "scenario": "browser OCR",
+    "category": "warm-browser",
+    "fixtureVersion": "ps2-release-v1",
+    "outcomes": {
+      "Approved": 6
+    },
+    "acknowledgementMs": {
+      "n": 6,
+      "p50": 478,
+      "p95": 571,
+      "max": 571
+    },
+    "decisionMs": {
+      "n": 6,
+      "p50": 13565,
+      "p95": 14064,
+      "max": 14064
+    },
+    "publicationToProcurementMs": {
+      "n": 6,
+      "p50": 1331,
+      "p95": 1388,
+      "max": 1388,
+      "clock": {
+        "unverified client vs Firestore UTC clocks": 6
+      }
+    },
+    "browser": {
+      "file-read": {
+        "n": 24,
+        "p50": 546,
+        "p95": 3104,
+        "max": 3146,
+        "outcomes": {
+          "observed": 24
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      },
+      "pdf-load": {
+        "n": 24,
+        "p50": 441,
+        "p95": 685,
+        "max": 731,
+        "outcomes": {
+          "observed": 24
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      },
+      "pdf-probe": {
+        "n": 24,
+        "p50": 18,
+        "p95": 24,
+        "max": 24,
+        "outcomes": {
+          "observed": 24
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      },
+      "pdf-raster": {
+        "n": 6,
+        "p50": 31,
+        "p95": 35,
+        "max": 35,
+        "outcomes": {
+          "observed": 6
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      },
+      "ocr-worker": {
+        "n": 6,
+        "p50": 1314,
+        "p95": 1508,
+        "max": 1508,
+        "outcomes": {
+          "observed": 6
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      },
+      "ocr-recognize": {
+        "n": 6,
+        "p50": 885,
+        "p95": 1099,
+        "max": 1099,
+        "outcomes": {
+          "observed": 6
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      }
+    },
+    "stages": {
+      "PDF.js text extraction": {
+        "n": 24,
+        "p50": 19,
+        "p95": 25,
+        "max": 28,
+        "outcomes": {
+          "readable": 18,
+          "OCR needed": 6
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      },
+      "Evidence upload": {
+        "n": 24,
+        "p50": 1805,
+        "p95": 2204,
+        "max": 2214,
+        "outcomes": {
+          "uploaded": 24
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      },
+      "Browser OCR": {
+        "n": 6,
+        "p50": 2166,
+        "p95": 2505,
+        "max": 2505,
+        "outcomes": {
+          "readable": 6
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      },
+      "Submission received": {
+        "n": 0,
+        "outcomes": {
+          "saved": 6
+        },
+        "unknownUsage": 0,
+        "unmeasured": 6
+      },
+      "Evidence processing": {
+        "n": 0,
+        "outcomes": {
+          "started": 6
+        },
+        "unknownUsage": 0,
+        "unmeasured": 6
+      },
+      "Document AI": {
+        "n": 0,
+        "outcomes": {
+          "skipped": 6
+        },
+        "unknownUsage": 0,
+        "unmeasured": 6
+      },
+      "Gemini": {
+        "n": 0,
+        "outcomes": {
+          "skipped": 6
+        },
+        "unknownUsage": 0,
+        "unmeasured": 6
+      },
+      "Evidence ready": {
+        "n": 0,
+        "outcomes": {
+          "completed": 6
+        },
+        "unknownUsage": 0,
+        "unmeasured": 6
+      },
+      "Deterministic checks": {
+        "n": 6,
+        "p50": 0,
+        "p95": 0,
+        "max": 0,
+        "outcomes": {
+          "completed": 6
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      },
+      "Decision saved": {
+        "n": 0,
+        "outcomes": {
+          "Approved": 6
+        },
+        "unknownUsage": 0,
+        "unmeasured": 6
+      }
+    },
+    "providers": {}
+  },
+  {
+    "revision": "ps2-vendor-00001-2rs",
+    "scenario": "happy path",
+    "category": "cold-browser",
+    "fixtureVersion": "ps2-release-v1",
+    "outcomes": {
+      "Approved": 1
+    },
+    "acknowledgementMs": {
+      "n": 1,
+      "p50": 547,
+      "p95": 547,
+      "max": 547
+    },
+    "decisionMs": {
+      "n": 1,
+      "p50": 15764,
+      "p95": 15764,
+      "max": 15764
+    },
+    "publicationToProcurementMs": {
+      "n": 1,
+      "p50": 1915,
+      "p95": 1915,
+      "max": 1915,
+      "clock": {
+        "unverified client vs Firestore UTC clocks": 1
+      }
+    },
+    "browser": {
+      "file-read": {
+        "n": 4,
+        "p50": 623,
+        "p95": 2541,
+        "max": 2541,
+        "outcomes": {
+          "observed": 4
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      },
+      "pdf-load": {
+        "n": 4,
+        "p50": 589,
+        "p95": 2503,
+        "max": 2503,
+        "outcomes": {
+          "observed": 4
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      },
+      "pdf-probe": {
+        "n": 4,
+        "p50": 31,
+        "p95": 81,
+        "max": 81,
+        "outcomes": {
+          "observed": 4
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      }
+    },
+    "stages": {
+      "PDF.js text extraction": {
+        "n": 4,
+        "p50": 34,
+        "p95": 90,
+        "max": 90,
+        "outcomes": {
+          "readable": 4
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      },
+      "Evidence upload": {
+        "n": 4,
+        "p50": 1749,
+        "p95": 2099,
+        "max": 2099,
+        "outcomes": {
+          "uploaded": 4
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      },
+      "Submission received": {
+        "n": 0,
+        "outcomes": {
+          "saved": 1
+        },
+        "unknownUsage": 0,
+        "unmeasured": 1
+      },
+      "Evidence processing": {
+        "n": 0,
+        "outcomes": {
+          "started": 1
+        },
+        "unknownUsage": 0,
+        "unmeasured": 1
+      },
+      "Document AI": {
+        "n": 0,
+        "outcomes": {
+          "skipped": 1
+        },
+        "unknownUsage": 0,
+        "unmeasured": 1
+      },
+      "Gemini": {
+        "n": 0,
+        "outcomes": {
+          "skipped": 1
+        },
+        "unknownUsage": 0,
+        "unmeasured": 1
+      },
+      "Evidence ready": {
+        "n": 0,
+        "outcomes": {
+          "completed": 1
+        },
+        "unknownUsage": 0,
+        "unmeasured": 1
+      },
+      "Deterministic checks": {
+        "n": 1,
+        "p50": 0,
+        "p95": 0,
+        "max": 0,
+        "outcomes": {
+          "completed": 1
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      },
+      "Decision saved": {
+        "n": 0,
+        "outcomes": {
+          "Approved": 1
+        },
+        "unknownUsage": 0,
+        "unmeasured": 1
+      }
+    },
+    "providers": {}
+  },
+  {
+    "revision": "ps2-vendor-00001-2rs",
+    "scenario": "happy path",
+    "category": "warm-browser",
+    "fixtureVersion": "ps2-release-v1",
+    "outcomes": {
+      "Approved": 6
+    },
+    "acknowledgementMs": {
+      "n": 6,
+      "p50": 506,
+      "p95": 636,
+      "max": 636
+    },
+    "decisionMs": {
+      "n": 6,
+      "p50": 13016,
+      "p95": 13328,
+      "max": 13328
+    },
+    "publicationToProcurementMs": {
+      "n": 6,
+      "p50": 1833,
+      "p95": 1895,
+      "max": 1895,
+      "clock": {
+        "unverified client vs Firestore UTC clocks": 6
+      }
+    },
+    "browser": {
+      "file-read": {
+        "n": 24,
+        "p50": 546,
+        "p95": 732,
+        "max": 771,
+        "outcomes": {
+          "observed": 24
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      },
+      "pdf-load": {
+        "n": 24,
+        "p50": 513,
+        "p95": 689,
+        "max": 727,
+        "outcomes": {
+          "observed": 24
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      },
+      "pdf-probe": {
+        "n": 24,
+        "p50": 26,
+        "p95": 38,
+        "max": 42,
+        "outcomes": {
+          "observed": 24
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      }
+    },
+    "stages": {
+      "PDF.js text extraction": {
+        "n": 24,
+        "p50": 28,
+        "p95": 42,
+        "max": 46,
+        "outcomes": {
+          "readable": 24
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      },
+      "Evidence upload": {
+        "n": 24,
+        "p50": 1759,
+        "p95": 1787,
+        "max": 1810,
+        "outcomes": {
+          "uploaded": 24
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      },
+      "Submission received": {
+        "n": 0,
+        "outcomes": {
+          "saved": 6
+        },
+        "unknownUsage": 0,
+        "unmeasured": 6
+      },
+      "Evidence processing": {
+        "n": 0,
+        "outcomes": {
+          "started": 6
+        },
+        "unknownUsage": 0,
+        "unmeasured": 6
+      },
+      "Document AI": {
+        "n": 0,
+        "outcomes": {
+          "skipped": 6
+        },
+        "unknownUsage": 0,
+        "unmeasured": 6
+      },
+      "Gemini": {
+        "n": 0,
+        "outcomes": {
+          "skipped": 6
+        },
+        "unknownUsage": 0,
+        "unmeasured": 6
+      },
+      "Evidence ready": {
+        "n": 0,
+        "outcomes": {
+          "completed": 6
+        },
+        "unknownUsage": 0,
+        "unmeasured": 6
+      },
+      "Deterministic checks": {
+        "n": 6,
+        "p50": 0,
+        "p95": 1,
+        "max": 1,
+        "outcomes": {
+          "completed": 6
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      },
+      "Decision saved": {
+        "n": 0,
+        "outcomes": {
+          "Approved": 6
+        },
+        "unknownUsage": 0,
+        "unmeasured": 6
+      }
+    },
+    "providers": {}
+  },
+  {
+    "revision": "ps2-vendor-00001-2rs",
+    "scenario": "recoverable scan",
+    "category": "cold-browser",
+    "fixtureVersion": "ps2-release-v1",
+    "outcomes": {
+      "Approved": 1
+    },
+    "acknowledgementMs": {
+      "n": 1,
+      "p50": 491,
+      "p95": 491,
+      "max": 491
+    },
+    "decisionMs": {
+      "n": 1,
+      "p50": 22238,
+      "p95": 22238,
+      "max": 22238
+    },
+    "publicationToProcurementMs": {
+      "n": 1,
+      "p50": 1495,
+      "p95": 1495,
+      "max": 1495,
+      "clock": {
+        "unverified client vs Firestore UTC clocks": 1
+      }
+    },
+    "browser": {
+      "file-read": {
+        "n": 4,
+        "p50": 427,
+        "p95": 6633,
+        "max": 6633,
+        "outcomes": {
+          "observed": 4
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      },
+      "pdf-load": {
+        "n": 4,
+        "p50": 406,
+        "p95": 2352,
+        "max": 2352,
+        "outcomes": {
+          "observed": 4
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      },
+      "pdf-probe": {
+        "n": 4,
+        "p50": 19,
+        "p95": 20,
+        "max": 20,
+        "outcomes": {
+          "observed": 4
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      },
+      "pdf-raster": {
+        "n": 1,
+        "p50": 13,
+        "p95": 13,
+        "max": 13,
+        "outcomes": {
+          "observed": 1
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      },
+      "ocr-worker": {
+        "n": 1,
+        "p50": 5413,
+        "p95": 5413,
+        "max": 5413,
+        "outcomes": {
+          "observed": 1
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      },
+      "ocr-recognize": {
+        "n": 1,
+        "p50": 754,
+        "p95": 754,
+        "max": 754,
+        "outcomes": {
+          "observed": 1
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      }
+    },
+    "stages": {
+      "PDF.js text extraction": {
+        "n": 4,
+        "p50": 19,
+        "p95": 22,
+        "max": 22,
+        "outcomes": {
+          "readable": 3,
+          "OCR needed": 1
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      },
+      "Evidence upload": {
+        "n": 4,
+        "p50": 1897,
+        "p95": 3281,
+        "max": 3281,
+        "outcomes": {
+          "uploaded": 4
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      },
+      "Browser OCR": {
+        "n": 1,
+        "p50": 6166,
+        "p95": 6166,
+        "max": 6166,
+        "outcomes": {
+          "unreadable": 1
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      },
+      "Submission received": {
+        "n": 0,
+        "outcomes": {
+          "saved": 1
+        },
+        "unknownUsage": 0,
+        "unmeasured": 1
+      },
+      "Evidence processing": {
+        "n": 0,
+        "outcomes": {
+          "started": 1
+        },
+        "unknownUsage": 0,
+        "unmeasured": 1
+      },
+      "Gemini": {
+        "n": 0,
+        "outcomes": {
+          "skipped": 1
+        },
+        "unknownUsage": 0,
+        "unmeasured": 1
+      },
+      "Document AI": {
+        "n": 1,
+        "p50": 1196,
+        "p95": 1196,
+        "max": 1196,
+        "outcomes": {
+          "recovered": 1
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      },
+      "Evidence ready": {
+        "n": 0,
+        "outcomes": {
+          "completed": 1
+        },
+        "unknownUsage": 0,
+        "unmeasured": 1
+      },
+      "Deterministic checks": {
+        "n": 1,
+        "p50": 0,
+        "p95": 0,
+        "max": 0,
+        "outcomes": {
+          "completed": 1
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      },
+      "Decision saved": {
+        "n": 0,
+        "outcomes": {
+          "Approved": 1
+        },
+        "unknownUsage": 0,
+        "unmeasured": 1
+      }
+    },
+    "providers": {
+      "document-ai": {
+        "n": 1,
+        "p50": 1034,
+        "p95": 1034,
+        "max": 1034,
+        "outcomes": {
+          "recovered": 1
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      }
+    }
+  },
+  {
+    "revision": "ps2-vendor-00001-2rs",
+    "scenario": "recoverable scan",
+    "category": "warm-browser",
+    "fixtureVersion": "ps2-release-v1",
+    "outcomes": {
+      "Approved": 6
+    },
+    "acknowledgementMs": {
+      "n": 6,
+      "p50": 495,
+      "p95": 642,
+      "max": 642
+    },
+    "decisionMs": {
+      "n": 6,
+      "p50": 16705,
+      "p95": 16882,
+      "max": 16882
+    },
+    "publicationToProcurementMs": {
+      "n": 6,
+      "p50": 634,
+      "p95": 1356,
+      "max": 1356,
+      "clock": {
+        "unverified client vs Firestore UTC clocks": 6
+      }
+    },
+    "browser": {
+      "file-read": {
+        "n": 24,
+        "p50": 515,
+        "p95": 2651,
+        "max": 2696,
+        "outcomes": {
+          "observed": 24
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      },
+      "pdf-load": {
+        "n": 24,
+        "p50": 428,
+        "p95": 563,
+        "max": 579,
+        "outcomes": {
+          "observed": 24
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      },
+      "pdf-probe": {
+        "n": 24,
+        "p50": 19,
+        "p95": 24,
+        "max": 24,
+        "outcomes": {
+          "observed": 24
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      },
+      "pdf-raster": {
+        "n": 6,
+        "p50": 16,
+        "p95": 27,
+        "max": 27,
+        "outcomes": {
+          "observed": 6
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      },
+      "ocr-worker": {
+        "n": 6,
+        "p50": 1344,
+        "p95": 1397,
+        "max": 1397,
+        "outcomes": {
+          "observed": 6
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      },
+      "ocr-recognize": {
+        "n": 6,
+        "p50": 734,
+        "p95": 851,
+        "max": 851,
+        "outcomes": {
+          "observed": 6
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      }
+    },
+    "stages": {
+      "PDF.js text extraction": {
+        "n": 24,
+        "p50": 20,
+        "p95": 25,
+        "max": 25,
+        "outcomes": {
+          "readable": 18,
+          "OCR needed": 6
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      },
+      "Evidence upload": {
+        "n": 24,
+        "p50": 1797,
+        "p95": 3399,
+        "max": 3399,
+        "outcomes": {
+          "uploaded": 24
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      },
+      "Browser OCR": {
+        "n": 6,
+        "p50": 2068,
+        "p95": 2248,
+        "max": 2248,
+        "outcomes": {
+          "unreadable": 6
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      },
+      "Submission received": {
+        "n": 0,
+        "outcomes": {
+          "saved": 6
+        },
+        "unknownUsage": 0,
+        "unmeasured": 6
+      },
+      "Evidence processing": {
+        "n": 0,
+        "outcomes": {
+          "started": 6
+        },
+        "unknownUsage": 0,
+        "unmeasured": 6
+      },
+      "Gemini": {
+        "n": 0,
+        "outcomes": {
+          "skipped": 6
+        },
+        "unknownUsage": 0,
+        "unmeasured": 6
+      },
+      "Document AI": {
+        "n": 6,
+        "p50": 1240,
+        "p95": 1502,
+        "max": 1502,
+        "outcomes": {
+          "recovered": 6
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      },
+      "Evidence ready": {
+        "n": 0,
+        "outcomes": {
+          "completed": 6
+        },
+        "unknownUsage": 0,
+        "unmeasured": 6
+      },
+      "Deterministic checks": {
+        "n": 6,
+        "p50": 0,
+        "p95": 0,
+        "max": 0,
+        "outcomes": {
+          "completed": 6
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      },
+      "Decision saved": {
+        "n": 0,
+        "outcomes": {
+          "Approved": 6
+        },
+        "unknownUsage": 0,
+        "unmeasured": 6
+      }
+    },
+    "providers": {
+      "document-ai": {
+        "n": 6,
+        "p50": 1031,
+        "p95": 1316,
+        "max": 1316,
+        "outcomes": {
+          "recovered": 6
+        },
+        "unknownUsage": 0,
+        "unmeasured": 0
+      }
+    }
+  }
+]

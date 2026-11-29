@@ -1,18 +1,9 @@
 ---
 phase: 04-follow-up-and-dashboard
 verified: "2026-11-26T11:00:11Z"
-status: human_needed
-score: 6/7 phase requirements verified
-behavior_unverified: 1
-behavior_unverified_items:
-  - truth: A controlled inbox receives the saved correction request and its case link reopens the originating browser's case.
-    test: Send one eligible notice from configured staging to an authorized inbox.
-    expected: Inbox receipt is observed separately from Resend acceptance, and case access requires the originating guest.
-    why_human: The user asked to keep actual controlled delivery pending.
-human_verification:
-  - test: Controlled Resend inbox receipt and case-link ownership
-    expected: The message matches the saved Pending status, reason, and action, arrives in the authorized inbox, and links to the case for the originating browser.
-    why_human: Actual inbox receipt requires authorized staging configuration.
+status: passed
+score: 7/7 phase requirements verified
+behavior_unverified: 0
 covered_digest: v4:sha256:19a0e00e490a7cdf87d03a70d8be4956a7ca567a6b2122a103514af58c1c41d1
 covered_files:
   - .planning/phases/04-follow-up-and-dashboard/04-01-PLAN.md
@@ -66,13 +57,13 @@ covered_files:
 
 # Phase 4 verification
 
-The vendor correction workflow, shared run traces and procurement dashboard passed the emulator checks. Resend dispatch passed with an injected provider and HTTP responses. The authorized controlled inbox check is pending at the user’s direction. [Validation](04-VALIDATION.md) · [Security review](04-SECURITY.md) · [Controlled inbox UAT](04-UAT.md)
+The vendor correction workflow, shared run traces and procurement dashboard passed the emulator checks. Resend dispatch passed with an injected provider and HTTP responses. Phase 5 closed the controlled inbox check using a Cloud Run revision and independent Gmail receipts. [Validation](04-VALIDATION.md) · [Security review](04-SECURITY.md) · [Controlled inbox UAT](04-UAT.md)
 
 | Requirement | Result | Evidence |
 | --- | --- | --- |
 | VENDOR-01 | Verified | The vendor sees the saved Pending reason and action, with the previous decision available during reprocessing. |
 | VENDOR-02 | Verified | Replacing the cheque with the matching bank letter creates Approved on a new revision. A field-only GSTIN correction preserves file IDs and generations. |
-| NOTICE-01 | Human verification pending | The emulator confirms the saved email content, controlled recipient, and owned link. Live receipt remains pending. |
+| NOTICE-01 | Verified | Resend accepted the exact saved Pending request, Gmail received it, and the link opened only in the originating browser. |
 | NOTICE-02 | Verified | Provider acceptance and failure have durable states. The in-app request survives failure. Competing claims and uncertain retries reuse one stable key and message. |
 | VIEW-01 | Verified | The live timeline and Run Log show identical ordered events after reload. The PDF preview and historical cheque bind to their own file generation, revision and page. |
 | VIEW-02 | Verified | Procurement filters and searches owned cases, refreshes the new status without reloading, and opens the earlier decision with read-only requests. |

@@ -1,0 +1,1038 @@
+[
+  {
+    "scenario": "happy path",
+    "category": "cold-browser",
+    "revision": "ps2-vendor-00001-2rs",
+    "fixtureVersion": "ps2-release-v1",
+    "caseKey": "284d257e7e848ee2",
+    "runKey": "49675f3fb150ac82",
+    "revisionKey": "ad54241a159d2810",
+    "outcome": "Approved",
+    "rulesVersion": "ps2-demo-v1",
+    "referenceDate": "2026-11-28",
+    "browser": "159.0.8154.6",
+    "device": "win32 · AMD Ryzen 5 PRO 8540U w/ Radeon 740M Graphics  ",
+    "fileBytes": [
+      712,
+      796,
+      762,
+      795
+    ],
+    "network": "observed, unthrottled",
+    "serviceStart": "unclassified",
+    "acknowledgementMs": 547,
+    "decisionMs": 15764,
+    "publicationToProcurementMs": 1915,
+    "publicationClock": "unverified client vs Firestore UTC clocks",
+    "browserStages": [
+      {
+        "label": "file-read",
+        "durationMs": 2541
+      },
+      {
+        "label": "pdf-load",
+        "durationMs": 2503
+      },
+      {
+        "label": "pdf-probe",
+        "durationMs": 31
+      },
+      {
+        "label": "file-read",
+        "durationMs": 802
+      },
+      {
+        "label": "pdf-load",
+        "durationMs": 710
+      },
+      {
+        "label": "pdf-probe",
+        "durationMs": 81
+      },
+      {
+        "label": "pdf-load",
+        "durationMs": 589
+      },
+      {
+        "label": "file-read",
+        "durationMs": 623
+      },
+      {
+        "label": "pdf-probe",
+        "durationMs": 30
+      },
+      {
+        "label": "file-read",
+        "durationMs": 558
+      },
+      {
+        "label": "pdf-load",
+        "durationMs": 518
+      },
+      {
+        "label": "pdf-probe",
+        "durationMs": 36
+      }
+    ],
+    "stages": [
+      {
+        "label": "PDF.js text extraction",
+        "durationMs": 34,
+        "outcome": "readable"
+      },
+      {
+        "label": "Evidence upload",
+        "durationMs": 2099,
+        "outcome": "uploaded"
+      },
+      {
+        "label": "PDF.js text extraction",
+        "durationMs": 90,
+        "outcome": "readable"
+      },
+      {
+        "label": "Evidence upload",
+        "durationMs": 2014,
+        "outcome": "uploaded"
+      },
+      {
+        "label": "PDF.js text extraction",
+        "durationMs": 32,
+        "outcome": "readable"
+      },
+      {
+        "label": "Evidence upload",
+        "durationMs": 1749,
+        "outcome": "uploaded"
+      },
+      {
+        "label": "PDF.js text extraction",
+        "durationMs": 38,
+        "outcome": "readable"
+      },
+      {
+        "label": "Evidence upload",
+        "durationMs": 1678,
+        "outcome": "uploaded"
+      },
+      {
+        "label": "Submission received",
+        "outcome": "saved"
+      },
+      {
+        "label": "Evidence processing",
+        "outcome": "started"
+      },
+      {
+        "label": "Document AI",
+        "outcome": "skipped"
+      },
+      {
+        "label": "Gemini",
+        "outcome": "skipped"
+      },
+      {
+        "label": "Evidence ready",
+        "outcome": "completed"
+      },
+      {
+        "label": "Deterministic checks",
+        "durationMs": 0,
+        "outcome": "completed"
+      },
+      {
+        "label": "Decision saved",
+        "outcome": "Approved"
+      }
+    ],
+    "attempts": []
+  },
+  {
+    "scenario": "happy path",
+    "category": "warm-browser",
+    "revision": "ps2-vendor-00001-2rs",
+    "fixtureVersion": "ps2-release-v1",
+    "caseKey": "4ad4ce6df5d6f757",
+    "runKey": "ef27436c8cff1e0d",
+    "revisionKey": "9b88555280339b89",
+    "outcome": "Approved",
+    "rulesVersion": "ps2-demo-v1",
+    "referenceDate": "2026-11-28",
+    "browser": "159.0.8154.6",
+    "device": "win32 · AMD Ryzen 5 PRO 8540U w/ Radeon 740M Graphics  ",
+    "fileBytes": [
+      712,
+      796,
+      762,
+      795
+    ],
+    "network": "observed, unthrottled",
+    "serviceStart": "unclassified",
+    "acknowledgementMs": 507,
+    "decisionMs": 12978,
+    "publicationToProcurementMs": 951,
+    "publicationClock": "unverified client vs Firestore UTC clocks",
+    "browserStages": [
+      {
+        "label": "file-read",
+        "durationMs": 664
+      },
+      {
+        "label": "pdf-load",
+        "durationMs": 633
+      },
+      {
+        "label": "pdf-probe",
+        "durationMs": 25
+      },
+      {
+        "label": "file-read",
+        "durationMs": 546
+      },
+      {
+        "label": "pdf-load",
+        "durationMs": 513
+      },
+      {
+        "label": "pdf-probe",
+        "durationMs": 29
+      },
+      {
+        "label": "file-read",
+        "durationMs": 771
+      },
+      {
+        "label": "pdf-load",
+        "durationMs": 727
+      },
+      {
+        "label": "pdf-probe",
+        "durationMs": 38
+      },
+      {
+        "label": "pdf-load",
+        "durationMs": 483
+      },
+      {
+        "label": "file-read",
+        "durationMs": 514
+      },
+      {
+        "label": "pdf-probe",
+        "durationMs": 27
+      }
+    ],
+    "stages": [
+      {
+        "label": "PDF.js text extraction",
+        "durationMs": 27,
+        "outcome": "readable"
+      },
+      {
+        "label": "Evidence upload",
+        "durationMs": 1784,
+        "outcome": "uploaded"
+      },
+      {
+        "label": "PDF.js text extraction",
+        "durationMs": 31,
+        "outcome": "readable"
+      },
+      {
+        "label": "Evidence upload",
+        "durationMs": 1670,
+        "outcome": "uploaded"
+      },
+      {
+        "label": "PDF.js text extraction",
+        "durationMs": 42,
+        "outcome": "readable"
+      },
+      {
+        "label": "Evidence upload",
+        "durationMs": 1713,
+        "outcome": "uploaded"
+      },
+      {
+        "label": "PDF.js text extraction",
+        "durationMs": 29,
+        "outcome": "readable"
+      },
+      {
+        "label": "Evidence upload",
+        "durationMs": 1729,
+        "outcome": "uploaded"
+      },
+      {
+        "label": "Submission received",
+        "outcome": "saved"
+      },
+      {
+        "label": "Evidence processing",
+        "outcome": "started"
+      },
+      {
+        "label": "Document AI",
+        "outcome": "skipped"
+      },
+      {
+        "label": "Gemini",
+        "outcome": "skipped"
+      },
+      {
+        "label": "Evidence ready",
+        "outcome": "completed"
+      },
+      {
+        "label": "Deterministic checks",
+        "durationMs": 0,
+        "outcome": "completed"
+      },
+      {
+        "label": "Decision saved",
+        "outcome": "Approved"
+      }
+    ],
+    "attempts": []
+  },
+  {
+    "scenario": "happy path",
+    "category": "warm-browser",
+    "revision": "ps2-vendor-00001-2rs",
+    "fixtureVersion": "ps2-release-v1",
+    "caseKey": "bd5fd9279caa6bc3",
+    "runKey": "118e584f48b692c3",
+    "revisionKey": "a5cce7d1233d51dc",
+    "outcome": "Approved",
+    "rulesVersion": "ps2-demo-v1",
+    "referenceDate": "2026-11-28",
+    "browser": "159.0.8154.6",
+    "device": "win32 · AMD Ryzen 5 PRO 8540U w/ Radeon 740M Graphics  ",
+    "fileBytes": [
+      712,
+      796,
+      762,
+      795
+    ],
+    "network": "observed, unthrottled",
+    "serviceStart": "unclassified",
+    "acknowledgementMs": 636,
+    "decisionMs": 13328,
+    "publicationToProcurementMs": 870,
+    "publicationClock": "unverified client vs Firestore UTC clocks",
+    "browserStages": [
+      {
+        "label": "file-read",
+        "durationMs": 732
+      },
+      {
+        "label": "pdf-load",
+        "durationMs": 689
+      },
+      {
+        "label": "pdf-probe",
+        "durationMs": 36
+      },
+      {
+        "label": "file-read",
+        "durationMs": 607
+      },
+      {
+        "label": "pdf-load",
+        "durationMs": 569
+      },
+      {
+        "label": "pdf-probe",
+        "durationMs": 32
+      },
+      {
+        "label": "file-read",
+        "durationMs": 531
+      },
+      {
+        "label": "pdf-load",
+        "durationMs": 496
+      },
+      {
+        "label": "pdf-probe",
+        "durationMs": 32
+      },
+      {
+        "label": "pdf-load",
+        "durationMs": 484
+      },
+      {
+        "label": "file-read",
+        "durationMs": 514
+      },
+      {
+        "label": "pdf-probe",
+        "durationMs": 27
+      }
+    ],
+    "stages": [
+      {
+        "label": "PDF.js text extraction",
+        "durationMs": 38,
+        "outcome": "readable"
+      },
+      {
+        "label": "Evidence upload",
+        "durationMs": 1706,
+        "outcome": "uploaded"
+      },
+      {
+        "label": "PDF.js text extraction",
+        "durationMs": 36,
+        "outcome": "readable"
+      },
+      {
+        "label": "Evidence upload",
+        "durationMs": 1674,
+        "outcome": "uploaded"
+      },
+      {
+        "label": "PDF.js text extraction",
+        "durationMs": 33,
+        "outcome": "readable"
+      },
+      {
+        "label": "Evidence upload",
+        "durationMs": 1759,
+        "outcome": "uploaded"
+      },
+      {
+        "label": "PDF.js text extraction",
+        "durationMs": 29,
+        "outcome": "readable"
+      },
+      {
+        "label": "Evidence upload",
+        "durationMs": 1787,
+        "outcome": "uploaded"
+      },
+      {
+        "label": "Submission received",
+        "outcome": "saved"
+      },
+      {
+        "label": "Evidence processing",
+        "outcome": "started"
+      },
+      {
+        "label": "Document AI",
+        "outcome": "skipped"
+      },
+      {
+        "label": "Gemini",
+        "outcome": "skipped"
+      },
+      {
+        "label": "Evidence ready",
+        "outcome": "completed"
+      },
+      {
+        "label": "Deterministic checks",
+        "durationMs": 1,
+        "outcome": "completed"
+      },
+      {
+        "label": "Decision saved",
+        "outcome": "Approved"
+      }
+    ],
+    "attempts": []
+  },
+  {
+    "scenario": "happy path",
+    "category": "warm-browser",
+    "revision": "ps2-vendor-00001-2rs",
+    "fixtureVersion": "ps2-release-v1",
+    "caseKey": "1d7b4852c8ef1f3d",
+    "runKey": "02d9bc9efcdf295f",
+    "revisionKey": "bd1533e3185c78c6",
+    "outcome": "Approved",
+    "rulesVersion": "ps2-demo-v1",
+    "referenceDate": "2026-11-28",
+    "browser": "159.0.8154.6",
+    "device": "win32 · AMD Ryzen 5 PRO 8540U w/ Radeon 740M Graphics  ",
+    "fileBytes": [
+      712,
+      796,
+      762,
+      795
+    ],
+    "network": "observed, unthrottled",
+    "serviceStart": "unclassified",
+    "acknowledgementMs": 505,
+    "decisionMs": 13225,
+    "publicationToProcurementMs": 1895,
+    "publicationClock": "unverified client vs Firestore UTC clocks",
+    "browserStages": [
+      {
+        "label": "file-read",
+        "durationMs": 601
+      },
+      {
+        "label": "pdf-load",
+        "durationMs": 572
+      },
+      {
+        "label": "pdf-probe",
+        "durationMs": 25
+      },
+      {
+        "label": "file-read",
+        "durationMs": 497
+      },
+      {
+        "label": "pdf-load",
+        "durationMs": 473
+      },
+      {
+        "label": "pdf-probe",
+        "durationMs": 21
+      },
+      {
+        "label": "pdf-load",
+        "durationMs": 440
+      },
+      {
+        "label": "file-read",
+        "durationMs": 464
+      },
+      {
+        "label": "pdf-probe",
+        "durationMs": 22
+      },
+      {
+        "label": "pdf-load",
+        "durationMs": 437
+      },
+      {
+        "label": "file-read",
+        "durationMs": 467
+      },
+      {
+        "label": "pdf-probe",
+        "durationMs": 26
+      }
+    ],
+    "stages": [
+      {
+        "label": "PDF.js text extraction",
+        "durationMs": 27,
+        "outcome": "readable"
+      },
+      {
+        "label": "Evidence upload",
+        "durationMs": 1782,
+        "outcome": "uploaded"
+      },
+      {
+        "label": "PDF.js text extraction",
+        "durationMs": 22,
+        "outcome": "readable"
+      },
+      {
+        "label": "Evidence upload",
+        "durationMs": 1688,
+        "outcome": "uploaded"
+      },
+      {
+        "label": "PDF.js text extraction",
+        "durationMs": 23,
+        "outcome": "readable"
+      },
+      {
+        "label": "Evidence upload",
+        "durationMs": 1784,
+        "outcome": "uploaded"
+      },
+      {
+        "label": "PDF.js text extraction",
+        "durationMs": 29,
+        "outcome": "readable"
+      },
+      {
+        "label": "Evidence upload",
+        "durationMs": 1770,
+        "outcome": "uploaded"
+      },
+      {
+        "label": "Submission received",
+        "outcome": "saved"
+      },
+      {
+        "label": "Evidence processing",
+        "outcome": "started"
+      },
+      {
+        "label": "Document AI",
+        "outcome": "skipped"
+      },
+      {
+        "label": "Gemini",
+        "outcome": "skipped"
+      },
+      {
+        "label": "Evidence ready",
+        "outcome": "completed"
+      },
+      {
+        "label": "Deterministic checks",
+        "durationMs": 0,
+        "outcome": "completed"
+      },
+      {
+        "label": "Decision saved",
+        "outcome": "Approved"
+      }
+    ],
+    "attempts": []
+  },
+  {
+    "scenario": "happy path",
+    "category": "warm-browser",
+    "revision": "ps2-vendor-00001-2rs",
+    "fixtureVersion": "ps2-release-v1",
+    "caseKey": "77755a4a8ffad608",
+    "runKey": "122768f653ffee70",
+    "revisionKey": "fbc1fc84fbcc94ca",
+    "outcome": "Approved",
+    "rulesVersion": "ps2-demo-v1",
+    "referenceDate": "2026-11-28",
+    "browser": "159.0.8154.6",
+    "device": "win32 · AMD Ryzen 5 PRO 8540U w/ Radeon 740M Graphics  ",
+    "fileBytes": [
+      712,
+      796,
+      762,
+      795
+    ],
+    "network": "observed, unthrottled",
+    "serviceStart": "unclassified",
+    "acknowledgementMs": 589,
+    "decisionMs": 13016,
+    "publicationToProcurementMs": 1874,
+    "publicationClock": "unverified client vs Firestore UTC clocks",
+    "browserStages": [
+      {
+        "label": "file-read",
+        "durationMs": 559
+      },
+      {
+        "label": "pdf-load",
+        "durationMs": 533
+      },
+      {
+        "label": "pdf-probe",
+        "durationMs": 20
+      },
+      {
+        "label": "pdf-load",
+        "durationMs": 412
+      },
+      {
+        "label": "file-read",
+        "durationMs": 438
+      },
+      {
+        "label": "pdf-probe",
+        "durationMs": 23
+      },
+      {
+        "label": "file-read",
+        "durationMs": 592
+      },
+      {
+        "label": "pdf-load",
+        "durationMs": 550
+      },
+      {
+        "label": "pdf-probe",
+        "durationMs": 27
+      },
+      {
+        "label": "file-read",
+        "durationMs": 620
+      },
+      {
+        "label": "pdf-load",
+        "durationMs": 588
+      },
+      {
+        "label": "pdf-probe",
+        "durationMs": 29
+      }
+    ],
+    "stages": [
+      {
+        "label": "PDF.js text extraction",
+        "durationMs": 22,
+        "outcome": "readable"
+      },
+      {
+        "label": "Evidence upload",
+        "durationMs": 1684,
+        "outcome": "uploaded"
+      },
+      {
+        "label": "PDF.js text extraction",
+        "durationMs": 24,
+        "outcome": "readable"
+      },
+      {
+        "label": "Evidence upload",
+        "durationMs": 1697,
+        "outcome": "uploaded"
+      },
+      {
+        "label": "PDF.js text extraction",
+        "durationMs": 29,
+        "outcome": "readable"
+      },
+      {
+        "label": "Evidence upload",
+        "durationMs": 1715,
+        "outcome": "uploaded"
+      },
+      {
+        "label": "PDF.js text extraction",
+        "durationMs": 30,
+        "outcome": "readable"
+      },
+      {
+        "label": "Evidence upload",
+        "durationMs": 1760,
+        "outcome": "uploaded"
+      },
+      {
+        "label": "Submission received",
+        "outcome": "saved"
+      },
+      {
+        "label": "Evidence processing",
+        "outcome": "started"
+      },
+      {
+        "label": "Document AI",
+        "outcome": "skipped"
+      },
+      {
+        "label": "Gemini",
+        "outcome": "skipped"
+      },
+      {
+        "label": "Evidence ready",
+        "outcome": "completed"
+      },
+      {
+        "label": "Deterministic checks",
+        "durationMs": 0,
+        "outcome": "completed"
+      },
+      {
+        "label": "Decision saved",
+        "outcome": "Approved"
+      }
+    ],
+    "attempts": []
+  },
+  {
+    "scenario": "happy path",
+    "category": "warm-browser",
+    "revision": "ps2-vendor-00001-2rs",
+    "fixtureVersion": "ps2-release-v1",
+    "caseKey": "8b849ed734a2f02b",
+    "runKey": "4d9e1d8c7efea8d1",
+    "revisionKey": "58987f97aaa107a0",
+    "outcome": "Approved",
+    "rulesVersion": "ps2-demo-v1",
+    "referenceDate": "2026-11-28",
+    "browser": "159.0.8154.6",
+    "device": "win32 · AMD Ryzen 5 PRO 8540U w/ Radeon 740M Graphics  ",
+    "fileBytes": [
+      712,
+      796,
+      762,
+      795
+    ],
+    "network": "observed, unthrottled",
+    "serviceStart": "unclassified",
+    "acknowledgementMs": 506,
+    "decisionMs": 13263,
+    "publicationToProcurementMs": 1833,
+    "publicationClock": "unverified client vs Firestore UTC clocks",
+    "browserStages": [
+      {
+        "label": "file-read",
+        "durationMs": 630
+      },
+      {
+        "label": "pdf-load",
+        "durationMs": 600
+      },
+      {
+        "label": "pdf-probe",
+        "durationMs": 25
+      },
+      {
+        "label": "file-read",
+        "durationMs": 642
+      },
+      {
+        "label": "pdf-load",
+        "durationMs": 595
+      },
+      {
+        "label": "pdf-probe",
+        "durationMs": 42
+      },
+      {
+        "label": "pdf-load",
+        "durationMs": 488
+      },
+      {
+        "label": "file-read",
+        "durationMs": 520
+      },
+      {
+        "label": "pdf-probe",
+        "durationMs": 26
+      },
+      {
+        "label": "pdf-load",
+        "durationMs": 520
+      },
+      {
+        "label": "file-read",
+        "durationMs": 552
+      },
+      {
+        "label": "pdf-probe",
+        "durationMs": 27
+      }
+    ],
+    "stages": [
+      {
+        "label": "PDF.js text extraction",
+        "durationMs": 27,
+        "outcome": "readable"
+      },
+      {
+        "label": "Evidence upload",
+        "durationMs": 1810,
+        "outcome": "uploaded"
+      },
+      {
+        "label": "PDF.js text extraction",
+        "durationMs": 46,
+        "outcome": "readable"
+      },
+      {
+        "label": "Evidence upload",
+        "durationMs": 1753,
+        "outcome": "uploaded"
+      },
+      {
+        "label": "PDF.js text extraction",
+        "durationMs": 28,
+        "outcome": "readable"
+      },
+      {
+        "label": "Evidence upload",
+        "durationMs": 1759,
+        "outcome": "uploaded"
+      },
+      {
+        "label": "PDF.js text extraction",
+        "durationMs": 31,
+        "outcome": "readable"
+      },
+      {
+        "label": "Evidence upload",
+        "durationMs": 1767,
+        "outcome": "uploaded"
+      },
+      {
+        "label": "Submission received",
+        "outcome": "saved"
+      },
+      {
+        "label": "Evidence processing",
+        "outcome": "started"
+      },
+      {
+        "label": "Document AI",
+        "outcome": "skipped"
+      },
+      {
+        "label": "Gemini",
+        "outcome": "skipped"
+      },
+      {
+        "label": "Evidence ready",
+        "outcome": "completed"
+      },
+      {
+        "label": "Deterministic checks",
+        "durationMs": 0,
+        "outcome": "completed"
+      },
+      {
+        "label": "Decision saved",
+        "outcome": "Approved"
+      }
+    ],
+    "attempts": []
+  },
+  {
+    "scenario": "happy path",
+    "category": "warm-browser",
+    "revision": "ps2-vendor-00001-2rs",
+    "fixtureVersion": "ps2-release-v1",
+    "caseKey": "5b27963f34b17304",
+    "runKey": "a6adefb04956e193",
+    "revisionKey": "26f669ededef6317",
+    "outcome": "Approved",
+    "rulesVersion": "ps2-demo-v1",
+    "referenceDate": "2026-11-28",
+    "browser": "159.0.8154.6",
+    "device": "win32 · AMD Ryzen 5 PRO 8540U w/ Radeon 740M Graphics  ",
+    "fileBytes": [
+      712,
+      796,
+      762,
+      795
+    ],
+    "network": "observed, unthrottled",
+    "serviceStart": "unclassified",
+    "acknowledgementMs": 458,
+    "decisionMs": 12968,
+    "publicationToProcurementMs": 1880,
+    "publicationClock": "unverified client vs Firestore UTC clocks",
+    "browserStages": [
+      {
+        "label": "file-read",
+        "durationMs": 560
+      },
+      {
+        "label": "pdf-load",
+        "durationMs": 537
+      },
+      {
+        "label": "pdf-probe",
+        "durationMs": 18
+      },
+      {
+        "label": "pdf-load",
+        "durationMs": 510
+      },
+      {
+        "label": "file-read",
+        "durationMs": 530
+      },
+      {
+        "label": "pdf-probe",
+        "durationMs": 18
+      },
+      {
+        "label": "pdf-load",
+        "durationMs": 398
+      },
+      {
+        "label": "file-read",
+        "durationMs": 421
+      },
+      {
+        "label": "pdf-probe",
+        "durationMs": 21
+      },
+      {
+        "label": "file-read",
+        "durationMs": 421
+      },
+      {
+        "label": "pdf-load",
+        "durationMs": 399
+      },
+      {
+        "label": "pdf-probe",
+        "durationMs": 20
+      }
+    ],
+    "stages": [
+      {
+        "label": "PDF.js text extraction",
+        "durationMs": 20,
+        "outcome": "readable"
+      },
+      {
+        "label": "Evidence upload",
+        "durationMs": 1785,
+        "outcome": "uploaded"
+      },
+      {
+        "label": "PDF.js text extraction",
+        "durationMs": 19,
+        "outcome": "readable"
+      },
+      {
+        "label": "PDF.js text extraction",
+        "durationMs": 23,
+        "outcome": "readable"
+      },
+      {
+        "label": "Evidence upload",
+        "durationMs": 1772,
+        "outcome": "uploaded"
+      },
+      {
+        "label": "Evidence upload",
+        "durationMs": 1725,
+        "outcome": "uploaded"
+      },
+      {
+        "label": "PDF.js text extraction",
+        "durationMs": 21,
+        "outcome": "readable"
+      },
+      {
+        "label": "Evidence upload",
+        "durationMs": 1761,
+        "outcome": "uploaded"
+      },
+      {
+        "label": "Submission received",
+        "outcome": "saved"
+      },
+      {
+        "label": "Evidence processing",
+        "outcome": "started"
+      },
+      {
+        "label": "Document AI",
+        "outcome": "skipped"
+      },
+      {
+        "label": "Gemini",
+        "outcome": "skipped"
+      },
+      {
+        "label": "Evidence ready",
+        "outcome": "completed"
+      },
+      {
+        "label": "Deterministic checks",
+        "durationMs": 0,
+        "outcome": "completed"
+      },
+      {
+        "label": "Decision saved",
+        "outcome": "Approved"
+      }
+    ],
+    "attempts": []
+  }
+]

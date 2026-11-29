@@ -9,10 +9,10 @@ Deliver one live TypeScript workflow for synthetic domestic Indian suppliers. Bu
 - [x] **Phase 1: Foundation and access** - Provide the TypeScript app shell and a role-scoped demo workspace for vendors and procurement. (completed 2026-11-26)
 - [x] **Phase 2: Intake and document processing** - Let a vendor submit versioned Indian supplier evidence and inspect the values extracted from each document. (completed 2026-11-26)
 - [x] **Phase 3: Validation and decisions** - Turn the evidence and synthetic verification results into a deterministic status with traceable reasons. (completed 2026-11-26)
-- [ ] **Phase 4: Follow-up and dashboard** - Give vendors a self-service correction loop and give procurement a read-only view of decisions, evidence, and run history.
+- [x] **Phase 4: Follow-up and dashboard** - Give vendors a self-service correction loop and give procurement a read-only view of decisions, evidence, and run history. (completed 2026-11-29)
 - [x] **Phase 04.1: Product UI and accessibility** - Build an immersive welcome and a guided, text-light vendor journey, then give procurement a focused path from case list to decision and evidence. (completed 2026-11-26)
 - [x] **Phase 04.2: System design and performance** - Profile the complete workflow and reduce measured latency with scoped caching, bounded concurrency, and targeted I/O improvements. (completed 2026-11-27)
-- [ ] **Phase 5: Deployment and evaluation** - Publish an evaluator-ready demo and verify the workflow against the documented release checks.
+- [x] **Phase 5: Deployment and evaluation** - Publish an evaluator-ready demo and verify the workflow against the documented release checks. (completed 2026-11-29)
 
 ## Phase Details
 
@@ -125,7 +125,7 @@ Deliver one live TypeScript workflow for synthetic domestic Indian suppliers. Bu
 
 **Wave 3** *(blocked on Wave 2 completion)*
 - [x] 04-03-PLAN.md — Read-only procurement dashboard and revision history
-- [ ] 04-04-PLAN.md — Resend dispatch and retries verified with an injected provider. [Controlled inbox check pending](phases/04-follow-up-and-dashboard/04-UAT.md)
+- [x] 04-04-PLAN.md — Resend dispatch, retries, and controlled inbox delivery. [Inbox verification](phases/04-follow-up-and-dashboard/04-UAT.md)
 
 ### Phase 04.1: Product UI and accessibility (INSERTED)
 
@@ -142,7 +142,7 @@ Deliver one live TypeScript workflow for synthetic domestic Indian suppliers. Bu
 4. The screens render the chosen Watermelon UI modules, the Canvas UI scene, and a Magic UI Animated List driven by persisted events. The full Run Log uses those same events. Source actions open the exact evidence page and revision. At 1100 px and wider, opened evidence and findings can appear side by side. Narrow layouts use accessible tabs.
 5. Validate the end-to-end sequence and copy hierarchy at 390 px, 768 px, and 1440 px and at 200% zoom. Check keyboard and focus, reduced motion and static fallback, re-entry, and next actions in loading, empty, and error states. Compare desktop and mobile screenshots with the design contract.
 
-**Plans:** 4/4 plans complete. Use the implemented Phase 4 workflows and fixtures for the redesign. The live inbox check remains in Phase 4 UAT.
+**Plans:** 4/4 plans complete. The redesign uses the Phase 4 workflows and fixtures.
 **Wave 1**
 - [x] 04.1-01-PLAN.md — Visual system, immersive welcome and shared workspace entry
 
@@ -168,7 +168,7 @@ Deliver one live TypeScript workflow for synthetic domestic Indian suppliers. Bu
 2. The implementation reuses eligible work with verified scope and invalidation, and overlaps independent stages within explicit concurrency limits. Measurements show a material improvement on a bottleneck identified in the baseline, with any trade-offs recorded.
 3. Repeat submissions, document replacement, concurrent runs, and out-of-order completion preserve case isolation, exact evidence provenance, deterministic outcomes, recovery budgets, and notification deduplication.
 
-**Plans:** 3/3 plans complete and verified. Phase 4's controlled inbox check remains in its [UAT record](phases/04-follow-up-and-dashboard/04-UAT.md).
+**Plans:** 3/3 plans complete and verified. See the [Phase 04.2 performance handoff](phases/04.2-system-design-and-performance/04.2-VERIFICATION.md).
 
 **Wave 1**
 - [x] 04.2-01-PLAN.md — Trace the normal workflow and record the baseline and system design
@@ -193,15 +193,15 @@ Deliver one live TypeScript workflow for synthetic domestic Indian suppliers. Bu
 3. The evaluation records latency, tool attempts, Gemini token budgets, and controlled inbox delivery against the proposed targets.
 4. The five-minute-or-shorter recording makes the live run status, decision, and reason clear for the happy path and a meaningful edge case. The live URL and recording link are ready for submission.
 
-**Plans:** 3 plans prepared in advance. Execution follows the verified Phase 04.2 handoff. Controlled inbox delivery remains a release gate.
+**Plans:** 3/3 verified. The Cloud Run demo, hosted evaluation, controlled inbox receipts, and 94-second recording are available in the [release handoff](phases/05-deployment-and-evaluation/05-SUBMISSION.md).
 **Wave 1**
-- [ ] 05-01-PLAN.md — Deploy the GitHub-backed candidate and verify both demo views
+- [x] 05-01-PLAN.md — Deploy the GitHub-backed candidate and verify both demo views
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 05-02-PLAN.md — Evaluate live fixtures, recovery, Gemini usage and latency
+- [x] 05-02-PLAN.md — Evaluate live fixtures, recovery, Gemini usage and latency
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 05-03-PLAN.md — Verify controlled email and prepare the demo URL and recording
+- [x] 05-03-PLAN.md — Verify controlled email and prepare the demo URL and recording
 
 ## Progress
 
@@ -210,9 +210,9 @@ Deliver one live TypeScript workflow for synthetic domestic Indian suppliers. Bu
 | 1. Foundation and access | 5/5 | Complete    | 2026-11-26 |
 | 2. Intake and document processing | 7/7 | Complete    | 2026-11-26 |
 | 3. Validation and decisions | 3/3 | Complete    | 2026-11-26 |
-| 4. Follow-up and dashboard | 3/4 verified | Controlled inbox verification pending | - |
+| 4. Follow-up and dashboard | 4/4 | Complete, with controlled inbox receipt | 2026-11-29 |
 | 04.1. Product UI and accessibility | 4/4 | Complete    | 2026-11-26 |
 | 04.2. System design and performance | 3/3 | Complete    | 2026-11-27 |
-| 5. Deployment and evaluation | 0/3 | Planned in advance | - |
+| 5. Deployment and evaluation | 3/3 | Complete | 2026-11-29 |
 
 [Requirement traceability](REQUIREMENTS.md#traceability) · [Evaluation plan](../evals.md)

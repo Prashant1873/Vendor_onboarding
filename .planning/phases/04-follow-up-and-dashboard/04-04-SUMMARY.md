@@ -1,9 +1,9 @@
 ---
 phase: 04-follow-up-and-dashboard
 plan: "04"
-status: awaiting-controlled-inbox
+status: complete
 provides: [resend-dispatch, durable-notice-attempts, scoped-case-links]
-requirements-completed: [NOTICE-02]
+requirements-completed: [NOTICE-01, NOTICE-02]
 ---
 
 # 04-04 execution summary
@@ -12,4 +12,4 @@ The server dispatches the saved Pending or Rejected copy after the decision comm
 
 Four focused tests passed against the local emulators and an injected Resend transport or HTTP response. They covered the request header, provider acceptance and failure, identical retry content, competing dispatch and correction, expired and superseded notices, Approved, and denial for a different guest. The implementation is in `123311c`.
 
-Actual delivery in the controlled inbox is pending at the user’s direction. NOTICE-01 remains open for that check. [Controlled inbox UAT](04-UAT.md)
+Phase 5 verified the actual controlled inbox receipt and authenticated case link for the missing-holder case, then verified two additional non-approved outcomes. [Controlled inbox UAT](04-UAT.md)

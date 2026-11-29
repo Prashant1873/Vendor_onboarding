@@ -1,0 +1,31 @@
+{
+  "fixtureVersion": "ps2-release-v1",
+  "scenario": "Gemini grounding",
+  "caseKey": "d4e80d02f0891368",
+  "runKey": "91309e2696c689c4",
+  "revisionKey": "7b93f7e6dd365222",
+  "status": "Approved",
+  "referenceDate": "2026-11-28",
+  "tools": [
+    {
+      "provider": "gemini-count",
+      "state": "recovered",
+      "providerDurationMs": 75,
+      "usage": {
+        "input": 151,
+        "generated": 0,
+        "total": 151
+      }
+    },
+    {
+      "provider": "gemini",
+      "state": "recovered",
+      "providerDurationMs": 634,
+      "usage": {
+        "input": 151,
+        "generated": 46,
+        "total": 197
+      }
+    }
+  ]
+}

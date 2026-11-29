@@ -1,0 +1,60 @@
+{
+    "decisionTransactions":  [
+                                 {
+                                     "caseKey":  "3234917e6d42435b",
+                                     "runKey":  "8d5da0c3177ba242",
+                                     "stage":  "decision-transaction",
+                                     "startedAt":  1795907298022,
+                                     "durationMs":  74,
+                                     "result":  "ok",
+                                     "documents":  3
+                                 },
+                                 {
+                                     "caseKey":  "a24a034eaa4cb8f6",
+                                     "runKey":  "b6cf81a3dc468f1b",
+                                     "stage":  "decision-transaction",
+                                     "startedAt":  1795907334971,
+                                     "durationMs":  81,
+                                     "result":  "ok",
+                                     "documents":  4
+                                 },
+                                 {
+                                     "caseKey":  "d4e80d02f0891368",
+                                     "runKey":  "91309e2696c689c4",
+                                     "stage":  "decision-transaction",
+                                     "startedAt":  1795907366498,
+                                     "durationMs":  77,
+                                     "result":  "ok",
+                                     "documents":  5
+                                 },
+                                 {
+                                     "caseKey":  "9f4c7140e8514bd4",
+                                     "runKey":  "7eadeb2ca5d76985",
+                                     "stage":  "decision-transaction",
+                                     "startedAt":  1795907398263,
+                                     "durationMs":  75,
+                                     "result":  "ok",
+                                     "documents":  3
+                                 },
+                                 {
+                                     "caseKey":  "c216fd949cc20105",
+                                     "runKey":  "715814f1f478a9ae",
+                                     "stage":  "decision-transaction",
+                                     "startedAt":  1795907429839,
+                                     "durationMs":  70,
+                                     "result":  "ok",
+                                     "documents":  3
+                                 }
+                             ],
+    "revision":  "ps2-vendor-00005-rfr",
+    "coldServiceStartupMs":  [
+                                 {
+                                     "kind":  "deployment",
+                                     "durationMs":  1229
+                                 },
+                                 {
+                                     "kind":  "autoscaling",
+                                     "durationMs":  1591
+                                 }
+                             ]
+}

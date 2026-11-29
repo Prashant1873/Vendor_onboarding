@@ -3,17 +3,17 @@ gsd_state_version: "1.0"
 milestone: v1.0
 current_phase: "05"
 current_phase_name: Deployment and evaluation
-status: ready_to_execute
-stopped_at: Phase 04.2 verified complete; ready for Phase 5
-last_updated: "2026-11-27T04:55:00.000Z"
-last_activity: 2026-11-27
-last_activity_desc: Phase 04.2 complete and verified
-state_head: e8849bb17199cf93010239e2ece83354a12430db
+status: complete
+stopped_at: v1.0 evaluator release verified and delivered
+last_updated: "2026-11-29T08:45:29.000Z"
+last_activity: 2026-11-29
+last_activity_desc: Phase 05 deployment and evaluation complete
+state_head: d28f5d51e1e933d6d3cdcd2c204113271ec0db63
 progress:
   total_phases: 7
-  completed_phases: 5
+  completed_phases: 7
   total_plans: 29
-  completed_plans: 26
+  completed_plans: 29
 milestone_name: milestone
 ---
 
@@ -25,22 +25,22 @@ See: .planning/PROJECT.md (updated 2026-11-26)
 
 **Core value:** A vendor can submit evidence and get a correct, explainable onboarding decision and a clear next action without a staff approval step.
 
-**Current focus:** Phase 05 — Deployment and evaluation
+**Current focus:** v1.0 delivered. See the [evaluator handoff](phases/05-deployment-and-evaluation/05-SUBMISSION.md).
 
 ## Current Position
 
-Phase: 05 (Deployment and evaluation) — READY TO EXECUTE
-Plan: 1 of 3
+Phase: 05 (Deployment and evaluation) — COMPLETE
+Plan: 3 of 3
 Total Plans in Phase: 3
-Status: Phase 04.2 verified complete; ready for Phase 5
-Last activity: 2026-11-27 — Phase 04.2 complete and verified
+Status: The promoted Cloud Run revision passed final smoke and recovery checks.
+Last activity: 2026-11-29 — v1.0 evaluator release verified and delivered
 
-Progress: [█████████░] 86%
+Progress: [██████████] 100%
 
 ## Performance Metrics
 
-- Total plans fully verified: 25
-- Application evals: Not run (Phase 04.2 local performance suite passed 65/65; live deployment evals in Phase 5)
+- Total plans verified: 29
+- Application evals: 8 hosted correctness, 2 model-disabled, 3 hosted timing workloads, 5 final revision checks, and 3 controlled inbox receipts. The local foundation suite passed 60 tests.
 
 ## Accumulated Context
 
@@ -48,13 +48,10 @@ Progress: [█████████░] 86%
 
 The current decision and eligible follow-up record are published together. Phases 4 and later can use the saved reason, action, and run provenance. [Project decisions](PROJECT.md#key-decisions) · [Phase 3 handoff](phases/03-validation-and-decisions/03-03-SUMMARY.md#phase-4-handoff)
 
-### Pending Todos
+### Release configuration
 
-- Verify live Resend receipt and the authenticated case link once authorized staging is available. [Phase 4 UAT](phases/04-follow-up-and-dashboard/04-UAT.md)
-
-### Blockers/Concerns
-
-- Production Firebase provisioning and Cloud Run deployment remain release work. Controlled email delivery and HORIZON webfont confirmation follow their owning phases.
+- Cloud Run evaluator traffic uses `ps2-vendor-00005-rfr` with private Firebase ownership, signed Storage evidence, and in-app correction notices. [Deployment](phases/05-deployment-and-evaluation/05-DEPLOYMENT.md)
+- Resend delivery was verified on a controlled revision. Its test secret was disabled. The welcome uses the verified display-font fallback. [Inbox evidence](phases/05-deployment-and-evaluation/05-INBOX-UAT.md)
 
 ### Quick Tasks Completed
 
@@ -73,7 +70,7 @@ The current decision and eligible follow-up record are published together. Phase
 
 ## Session Continuity
 
-Last session: 2026-11-27T04:55:00.000Z
-Stopped at: Phase 04.2 complete and verified; ready for Phase 5
+Last session: 2026-11-29T08:45:29.000Z
+Stopped at: v1.0 delivery complete
 
-Resume file: .planning/phases/05-deployment-and-evaluation/05-01-PLAN.md
+Handoff: .planning/phases/05-deployment-and-evaluation/05-SUBMISSION.md

@@ -1,0 +1,16 @@
+{
+  "fixtureVersion": "ps2-release-v1",
+  "scenario": "recoverable scan",
+  "caseKey": "a24a034eaa4cb8f6",
+  "runKey": "b6cf81a3dc468f1b",
+  "revisionKey": "57cc64dd651655f7",
+  "status": "Approved",
+  "referenceDate": "2026-11-28",
+  "tools": [
+    {
+      "provider": "document-ai",
+      "state": "recovered",
+      "providerDurationMs": 1201
+    }
+  ]
+}
