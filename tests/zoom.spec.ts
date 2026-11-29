@@ -81,9 +81,10 @@ test("guided intake, procurement evidence, and case recovery at 200% browser zoo
       .getByRole("link", { name: "Procurement Workspace" })
       .click();
     await expect(
-      page.getByText("Applications appear when the vendor starts."),
+      page.getByRole("link", { name: "Open case: New application" }),
     ).toBeVisible();
-    await page.getByRole("link", { name: "Open Vendor Portal" }).click();
+    await page.getByRole("button", { name: "Workspace navigation" }).click();
+    await page.getByRole("navigation").getByRole("link", { name: "Vendor Portal" }).click();
     await page.getByRole("link", { name: "Continue application" }).click();
     await upload.click();
     await chooser.getByRole("button", { name: "Vendor 1" }).click();

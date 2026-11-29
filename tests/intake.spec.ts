@@ -584,6 +584,7 @@ test("bounded intake overlap keeps upload and finalize strictly ordered across f
   await page.route(`${owner.path}/intake*`, async (route) => {
     const req = route.request();
     const url = new URL(req.url());
+    if (url.pathname !== `${owner.path}/intake`) return route.continue();
     if (req.method() === "POST" && !url.searchParams.has("file")) {
       const body = req.postDataJSON() as { action?: string } | null;
       if (!body?.action) ticketCount++;
