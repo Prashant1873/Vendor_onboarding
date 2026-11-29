@@ -66,9 +66,7 @@ The current decision and eligible follow-up record are published together. Phase
 | 261129-kgn | Collect vendor email and send approval notices | 2026-11-29 | 605dbba | Verified and deployed | [261129-kgn](./quick/261129-kgn-collect-vendor-email-and-send-approval-n/) |
 | 8 | Brand platform as Talos and remove PS-2 heading | 2026-11-29 | 692fe9b | — | — |
 | 261129-oi7 | Fix visual polish issues from visual review | 2026-11-29 | 6466aa1 | Verified | [261129-oi7-fix-visual-polish-issues-from-visual-rev](./quick/261129-oi7-fix-visual-polish-issues-from-visual-rev/) |
-| 261129-swa | Redeploy Talos release and sync handoff and docs | 2026-11-29 | f3556fc | Verified and deployed | [261129-swa-redeploy-talos-release-and-sync-handoff-](./quick/261129-swa-redeploy-talos-release-and-sync-handoff-/) |
-| 261129-swa | Redeploy Talos release and sync handoff and docs | 2026-11-29 | f3556fc | Verified and deployed | [261129-swa-redeploy-talos-release-and-sync-handoff-](./quick/261129-swa-redeploy-talos-release-and-sync-handoff-/) |
-| 261129-swa | Redeploy Talos release and sync handoff and docs | 2026-11-29 | 20ebbcc | Verified and deployed | [261129-swa-redeploy-talos-release-and-sync-handoff-](./quick/261129-swa-redeploy-talos-release-and-sync-handoff-/) |
+| 261129-swa | Redeploy Talos release and sync handoff and docs | 2026-11-29 | ec97790 | Verified and deployed | [261129-swa-redeploy-talos-release-and-sync-handoff-](./quick/261129-swa-redeploy-talos-release-and-sync-handoff-/) |
 
 ### Roadmap Evolution
 
