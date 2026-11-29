@@ -102,7 +102,7 @@ export function samplePdf(lines: string[]) {
   const escape = (line: string) => line.replace(/[\\()]/g, "\\$&");
   const commands = [
     "BT /F1 21 Tf 64 730 Td 35 TL",
-    ...[...lines, "Fictional evidence for the PS-2 demo"].map(
+    ...[...lines, "Fictional evidence for the Talos demo"].map(
       (line) => `(${escape(line)}) Tj T*`,
     ),
     "ET",

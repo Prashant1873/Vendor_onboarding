@@ -3,7 +3,7 @@ import { themeStorageKey } from "@/lib/theme";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
-export const metadata: Metadata = { title: "PS-2 Vendor Onboarding" };
+export const metadata: Metadata = { title: "Talos — Vendor Onboarding" };
 
 const restoreTheme = `try {
   if (localStorage.getItem(${JSON.stringify(themeStorageKey)}) === 'light') {

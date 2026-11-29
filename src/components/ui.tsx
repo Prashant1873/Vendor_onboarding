@@ -123,7 +123,7 @@ export function Brand() {
         <path d="M6.5 10.5 25.5 4v11l-19 6.5zm0 4 19-6.5v11l-19 6.5zm0 4 19-6.5v11l-19 6.5z"
           strokeWidth="1.75" strokeLinejoin="round" />
       </svg>
-      PS-2
+      Talos
     </span>
   );
 }
@@ -138,7 +138,7 @@ export function WorkspaceShell({
   return (
     <div className="workspace" data-workspace={workspace}>
       <header className="bar">
-        <Link href="/" aria-label="PS-2 home">
+        <Link href="/" aria-label="Talos home">
           <Brand />
         </Link>
         <div className="bar-actions">
