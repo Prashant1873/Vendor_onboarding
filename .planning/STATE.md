@@ -5,10 +5,10 @@ current_phase: 05
 current_phase_name: Deployment and evaluation
 status: complete
 stopped_at: v1.0 evaluator release verified and delivered
-last_updated: "2026-11-29T12:03:22.295Z"
+last_updated: "2026-11-29T15:14:09.796Z"
 last_activity: 2026-11-29
 last_activity_desc: Phase 05 deployment and evaluation complete
-state_head: 692fe9b85bf1393285e77b3bfe09819856213b7b
+state_head: 6466aa1a7b81789746da7026909a1e7959fa3ea0
 progress:
   total_phases: 7
   completed_phases: 7
@@ -33,7 +33,7 @@ Phase: 05 (Deployment and evaluation) — COMPLETE
 Plan: 3 of 3
 Total Plans in Phase: 3
 Status: The promoted Cloud Run revision passed final smoke and recovery checks.
-Last activity: 2026-11-29 — v1.0 evaluator release verified and delivered
+Last activity: 2026-11-29 - Completed quick task 261129-oi7: Fix visual polish issues from visual review
 
 Progress: [██████████] 100%
 
@@ -65,6 +65,7 @@ The current decision and eligible follow-up record are published together. Phase
 | 261129-k3v | Show draft intake progress in Procurement | 2026-11-29 | ec1f3e1 | Verified and deployed | [261129-k3v](./quick/261129-k3v-show-draft-intake-progress-in-procuremen/) |
 | 261129-kgn | Collect vendor email and send approval notices | 2026-11-29 | 605dbba | Verified and deployed | [261129-kgn](./quick/261129-kgn-collect-vendor-email-and-send-approval-n/) |
 | 8 | Brand platform as Talos and remove PS-2 heading | 2026-11-29 | 692fe9b | — | — |
+| 261129-oi7 | Fix visual polish issues from visual review | 2026-11-29 | 6466aa1 | Verified | [261129-oi7-fix-visual-polish-issues-from-visual-rev](./quick/261129-oi7-fix-visual-polish-issues-from-visual-rev/) |
 
 ### Roadmap Evolution
 
