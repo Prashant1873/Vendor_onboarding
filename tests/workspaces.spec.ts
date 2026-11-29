@@ -14,7 +14,7 @@ test("both workspaces share one browser identity and protect bookmarked cases", 
   expect(a.uid).toBe(b.uid);
   expect((await services().auth.listUsers()).users.length).toBe(count + 1);
   await expect(
-    procurement.getByRole("heading", { name: "No submitted applications yet" }),
+    procurement.getByRole("heading", { name: "No applications yet" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Start application" }).click();
   await expect(

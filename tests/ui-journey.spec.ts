@@ -58,7 +58,7 @@ for (const width of [390, 768, 1440]) {
 
     if (correction) {
       await activate(page.getByRole("link", { name: "Open Procurement Workspace" }), keyboard);
-      await expect(page.getByRole("heading", { name: "No submitted applications yet" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "No applications yet" })).toBeVisible();
       await capture("procurement-empty");
       await page.goto("/");
     }

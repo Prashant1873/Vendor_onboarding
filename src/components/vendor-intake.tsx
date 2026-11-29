@@ -5,6 +5,7 @@ import { createEvidenceReader } from "@/lib/browser-evidence";
 import { guestFetch } from "@/lib/guest-client";
 import { deriveReview } from "@/lib/evidence-fields";
 import { browserTiming } from "@/lib/run-events";
+import { draftEventLimit, draftProgressInterval, type DraftUpdate } from "@/lib/draft-intake";
 import {
   fields,
   isEvidenceType,
@@ -29,12 +30,19 @@ type Ticket = {
 };
 type Job = { id: string; file: File; ticket?: Ticket; replaces?: string };
 type Progress = { id: string; name: string; status: string; error?: boolean };
+type ReportProgress = (job: Job, event: Omit<DraftUpdate, "id" | "job">) => void;
 type Step = "upload" | "review";
 const fieldGroups = [
   { label: "Business", fields: ["entityType", "legalName", "tradeName", "cin"] },
   { label: "Tax", fields: ["pan", "gstRegistered", "gstin"] },
   { label: "Payment", fields: ["holder", "accountNumber", "ifsc"] },
 ] as const;
+const evidenceProgress = {
+  reading: ["pdf", "Reading"],
+  ocr: ["ocr", "Recognising text on"],
+  readable: ["text", "Extracted text from"],
+  unreadable: ["unreadable", "Could not read"],
+} as const;
 
 async function responseData<T>(response: Response): Promise<T> {
   const data = await response.json().catch(() => ({}));
@@ -57,6 +65,30 @@ const json = (
   headers: { "Content-Type": "application/json" },
   signal,
 });
+
+function draftProgressReporter(caseId: string, signal: AbortSignal): ReportProgress {
+  let queued: DraftUpdate[] = [];
+  let scheduled = false;
+
+  async function send() {
+    if (signal.aborted || !queued.length) { scheduled = false; return; }
+    const events = queued;
+    queued = [];
+    try {
+      await guestFetch(`/api/cases/${caseId}/intake-progress`,
+        json("POST", { events }, AbortSignal.any([signal, AbortSignal.timeout(5000)])));
+    } catch {
+      // Observability must never delay evidence processing.
+    } finally {
+      setTimeout(send, draftProgressInterval);
+    }
+  }
+
+  return (job, event) => {
+    queued = [...queued, { ...event, job: job.id, id: crypto.randomUUID() }].slice(-draftEventLimit);
+    if (!scheduled) { scheduled = true; void send(); }
+  };
+}
 
 export function VendorIntake({
   caseId,
@@ -151,10 +183,11 @@ export function VendorIntake({
     setAnnouncement(`${job.file.name}. ${status}`);
   }
 
-  async function uploadAndFinalize(job: Job, pages: PageTranscript[], signal: AbortSignal) {
+  async function uploadAndFinalize(job: Job, pages: PageTranscript[], signal: AbortSignal, report: ReportProgress) {
     try {
       const { file } = job;
       update(job, "Uploading evidence");
+      report(job, { stage: "uploading" });
       job.ticket ??= await responseData<Ticket>(
         await guestFetch(
           path,
@@ -193,12 +226,16 @@ export function VendorIntake({
         }, signal),
       );
       if (result.status === 410) job.ticket = undefined;
-      setReview(await responseData<IntakeReview>(result));
+      const next = await responseData<IntakeReview>(result);
+      setReview(next);
+      const fieldsFound = new Set(next.candidates.filter(({ source }) => source.fileId === id).map(({ field }) => field));
+      report(job, { stage: "ready", fields: fieldsFound.size });
       jobs.current.delete(job.id);
       setProgress((previous) => previous.filter(({ id }) => id !== job.id));
       setAnnouncement(`${file.name}. Ready to review.`);
     } catch (failure) {
       if (signal.aborted) return;
+      report(job, { stage: "failed" });
       update(job, `Upload failed. ${message(failure)}`, true);
     }
   }
@@ -209,6 +246,7 @@ export function VendorIntake({
     controller.current = batch;
     setBusy(true);
     const reader = createEvidenceReader();
+    const report: ReportProgress = correctionId ? () => {} : draftProgressReporter(caseId, batch.signal);
     // Bounded 2-lane overlap: 1 reader lane + 1 ordered upload/finalize lane (at most 1 prepared file waiting).
     let activeUpload = Promise.resolve();
     try {
@@ -224,20 +262,21 @@ export function VendorIntake({
           )
             throw Error("Choose a PDF, PNG, JPEG or WebP file up to 10 MiB.");
           update(job, "Reading evidence");
-          pages = await reader.read(file, batch.signal, (page, stage) =>
-            update(
-              job,
-              `${stage === "ocr" ? "Recognising text on" : "Reading"} page ${page}`,
-            ),
-          );
+          report(job, { stage: "reading" });
+          pages = await reader.read(file, batch.signal, (page, stage) => {
+            const [draftStage, label] = evidenceProgress[stage];
+            update(job, `${label} page ${page}`);
+            report(job, { page, stage: draftStage });
+          });
         } catch (failure) {
           if (batch.signal.aborted) break;
+          report(job, { stage: "failed" });
           update(job, `Upload failed. ${message(failure)}`, true);
           continue;
         }
         await activeUpload;
         if (batch.signal.aborted) break;
-        activeUpload = uploadAndFinalize(job, pages, batch.signal);
+        activeUpload = uploadAndFinalize(job, pages, batch.signal, report);
       }
       await activeUpload;
     } finally {

@@ -158,6 +158,7 @@ export async function submitIntake(
     tx.create(receipt, { hash, revisionId: revision.id, runId: run.id });
     tx.update(ref, {
       status: "submitted",
+      intakeEvents: FieldValue.delete(),
       currentRevisionId: revision.id,
       currentRunId: run.id,
       updatedAt: now,

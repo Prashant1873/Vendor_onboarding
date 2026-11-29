@@ -81,7 +81,7 @@ test("guided intake, procurement evidence, and case recovery at 200% browser zoo
       .getByRole("link", { name: "Procurement Workspace" })
       .click();
     await expect(
-      page.getByText("Submitted applications appear here."),
+      page.getByText("Applications appear when the vendor starts."),
     ).toBeVisible();
     await page.getByRole("link", { name: "Open Vendor Portal" }).click();
     await page.getByRole("link", { name: "Continue application" }).click();

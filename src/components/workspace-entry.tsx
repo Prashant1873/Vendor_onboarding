@@ -14,6 +14,8 @@ import { ProcurementCases } from "./procurement-cases";
 import type { CaseHistory } from "@/lib/case-access";
 import type { CorrectionTarget } from "@/lib/decision-model";
 import type { ProcurementCase } from "@/lib/procurement-cases";
+import { activeDraftEvent, draftActivity, draftProgressInterval, draftRunEvent, type DraftEvent } from "@/lib/draft-intake";
+import { AnimatedRunEvents } from "./animated-run-events";
 
 type View =
   | { kind: "loading" | "unavailable" }
@@ -71,10 +73,10 @@ export function WorkspaceEntry({
           hasView = true;
           const activeWork = !vendor && (
             caseId
-              ? Boolean(record?.runId && record.currentDecision?.runId !== record.runId)
-              : nextCases.some((item) => !item.decision || Boolean(item.stage))
+              ? Boolean(activeDraftEvent(record?.intakeEvents ?? []) || (record?.runId && record.currentDecision?.runId !== record.runId))
+              : nextCases.some((item) => item.draft ? item.draft.active : !item.decision || Boolean(item.stage))
           );
-          if (!vendor || (caseId && record?.revisionId)) timer = setTimeout(read, activeWork ? 750 : 2000);
+          if (!vendor || (caseId && record?.revisionId)) timer = setTimeout(read, activeWork ? draftProgressInterval : 2000);
         }
       } catch (error) {
         if (controller.signal.aborted) return;
@@ -210,10 +212,7 @@ export function WorkspaceEntry({
       body = (
         <>
           {!vendor && record.status === "draft" && (
-            <div className="intake-block">
-              <h2>Application draft</h2>
-              <p>The vendor can continue this draft from the Vendor Portal.</p>
-            </div>
+            <DraftProgress events={record.intakeEvents ?? []} />
           )}
           {record.status === "submitted" && !record.runId && (
             <div className="intake-block">
@@ -304,4 +303,33 @@ export function WorkspaceEntry({
     )}
     {body}
   </WorkspaceShell>;
+}
+
+function DraftProgress({ events }: { events: DraftEvent[] }) {
+  const timeline = events.map(draftRunEvent);
+  return (
+    <section className="intake run-panel" aria-labelledby="draft-heading">
+      <h2 id="draft-heading" className="run-heading">Application draft</h2>
+      <p role="status">{draftActivity(events)}</p>
+      {!!timeline.length && (
+        <>
+          <section aria-label="Live intake timeline" className="intake-block">
+            <h3>Recent events</h3>
+            <AnimatedRunEvents events={timeline} />
+          </section>
+          <details className="run-disclosure">
+            <summary>Intake log</summary>
+            <ol className="intake-list">
+              {timeline.map(({ id, label, outcome, at }) => (
+                <li key={id}>
+                  <strong>{label} · {outcome}</strong>
+                  {at !== undefined && <p className="intake-metadata"><time dateTime={new Date(at).toISOString()}>{new Date(at).toLocaleTimeString()}</time></p>}
+                </li>
+              ))}
+            </ol>
+          </details>
+        </>
+      )}
+    </section>
+  );
 }

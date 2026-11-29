@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 import type { DecisionStatus } from "../src/lib/decision-model";
+import { randomUUID } from "node:crypto";
+import { sampleFolders, samplePdf } from "../src/lib/sample-evidence";
 import { enter, services } from "./seed-private-records";
 
 async function seedCase(uid: string, supplier: string, status: DecisionStatus) {
@@ -19,7 +21,7 @@ async function seedCase(uid: string, supplier: string, status: DecisionStatus) {
 test("procurement filters owned cases and reflects a new decision while the list is open", async ({ page, browser }) => {
   test.slow();
   const guest = await enter(page, "procurement");
-  await expect(page.getByRole("heading", { name: "No submitted applications yet" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No applications yet" })).toBeVisible();
   const pending = await seedCase(guest.uid, "Marigold Components", "Pending");
   const rejected = await seedCase(guest.uid, "Blue Iris Trading", "Rejected");
   const mutations: string[] = [];
@@ -77,11 +79,71 @@ test("procurement filters owned cases and reflects a new decision while the list
   try {
     const other = await enter(foreign, "procurement");
     expect(other.uid).not.toBe(guest.uid);
-    await expect(foreign.getByRole("heading", { name: "No submitted applications yet" })).toBeVisible();
+    await expect(foreign.getByRole("heading", { name: "No applications yet" })).toBeVisible();
     await foreign.goto(`/procurement/cases/${pending.record.id}`);
     await expect(foreign.getByText("This case is unavailable in this browser")).toBeVisible();
   } finally {
     await foreign.close();
+  }
+});
+
+test("procurement follows live PDF extraction from the owned draft to the same submitted case", async ({ page, context, browser }) => {
+  test.slow();
+  const procurement = await context.newPage();
+  const guest = await enter(procurement, "procurement");
+  await expect(procurement.getByRole("heading", { name: "No applications yet" })).toBeVisible();
+  const owner = await enter(page);
+  expect(owner.uid).toBe(guest.uid);
+  await page.getByRole("button", { name: "Start application" }).click();
+  await page.waitForURL(/\/vendor\/cases\/[A-Za-z0-9]{20}$/);
+  const caseId = new URL(page.url()).pathname.split("/").at(-1)!;
+  const casePath = `/api/cases/${caseId}`;
+  const row = procurement.getByRole("row").filter({ has: procurement.getByRole("link", { name: "Open case: New application" }) });
+  await expect(row.getByText("Draft", { exact: true })).toBeVisible();
+  await expect(row.getByText("Waiting for evidence", { exact: true })).toBeVisible();
+  await row.getByRole("link").click();
+  await expect(procurement.getByRole("heading", { name: "Application draft" })).toBeVisible();
+
+  const parseGate = Promise.withResolvers<void>();
+  const uploadGate = Promise.withResolvers<void>();
+  await page.route("**/ocr/pdf.worker.min.mjs", async (route) => { await parseGate.promise; await route.continue(); });
+  await page.route(`**${casePath}/intake?file=*`, async (route) => { await uploadGate.promise; await route.continue(); });
+  try {
+    await page.getByRole("button", { name: "Upload Document" }).click();
+    await page.getByLabel("Choose files from this device").setInputFiles(sampleFolders[0].map(({ name, lines }) => ({
+      name, mimeType: "application/pdf", buffer: Buffer.from(samplePdf(lines)),
+    })));
+    await expect(procurement.getByRole("status")).toHaveText("Opening evidence · Started");
+    parseGate.resolve();
+    const log = procurement.getByText("Intake log", { exact: true });
+    await log.click();
+    await expect(procurement.getByText("PDF.js · Page 1 · Reading embedded text", { exact: true }).first()).toBeVisible();
+    await expect(procurement.getByText("Page 1 · Text extracted", { exact: true }).first()).toBeVisible();
+    await expect(procurement.getByText("Uploading evidence · In progress", { exact: true }).first()).toBeVisible();
+    const snapshot = await page.request.get(casePath, { headers: guest.headers });
+    const draft = await snapshot.json();
+    expect(draft.case.status).toBe("draft");
+    expect(JSON.stringify(draft)).not.toMatch(/PAN card\.pdf|AABCM1234F|Marigold Components/);
+
+    const foreign = await browser.newPage({ baseURL: process.env.PS2_TEST_ORIGIN });
+    try {
+      const outsider = await enter(foreign, "procurement");
+      expect((await foreign.request.get(casePath, { headers: outsider.headers })).status()).toBe(404);
+      const write = await foreign.request.post(`${casePath}/intake-progress`, { headers: outsider.headers,
+        data: { events: [{ id: randomUUID(), job: randomUUID(), stage: "reading" }] } });
+      expect(write.status()).toBe(404);
+      await expect(foreign.getByRole("heading", { name: "No applications yet" })).toBeVisible();
+    } finally { await foreign.close(); }
+    uploadGate.resolve();
+    await expect(procurement.getByText(/Saved for review · [1-9] fields? identified/).first()).toBeVisible();
+    await page.getByRole("button", { name: "Review details" }).click();
+    await page.getByRole("button", { name: "Submit for review" }).click();
+    await expect(procurement.getByRole("heading", { name: "Approved", exact: true })).toBeVisible();
+    await expect(procurement).toHaveURL(new RegExp(`/procurement/cases/${caseId}$`));
+    await expect(procurement.getByText("Run Log", { exact: true })).toBeVisible();
+  } finally {
+    parseGate.resolve();
+    uploadGate.resolve();
   }
 });
 

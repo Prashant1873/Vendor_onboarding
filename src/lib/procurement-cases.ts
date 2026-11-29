@@ -3,6 +3,7 @@ import { isRecordId } from "./case-access";
 import type { Decision, DecisionStatus } from "./decision-model";
 import type { IntakeRevision } from "./intake-revision";
 import { eventTime } from "./run-events";
+import { activeDraftEvent, draftActivity, type DraftEvent } from "./draft-intake";
 
 export type ProcurementCase = {
   id: string;
@@ -12,13 +13,21 @@ export type ProcurementCase = {
   revisionId?: string;
   stage?: string;
   lastRunAt?: number;
+  draft?: { activity: string; active: boolean };
 };
 
 export function listProcurementCases(db: Firestore, uid: string) {
-  const query = db.collection("cases").where("ownerUid", "==", uid).where("status", "==", "submitted");
+  const query = db.collection("cases").where("ownerUid", "==", uid);
   return db.runTransaction(async (tx) => {
     const records = await tx.get(query);
-    const cases = await Promise.all(records.docs.map(async (record): Promise<ProcurementCase> => {
+    const visible = records.docs.filter((record) => ["draft", "submitted"].includes(record.get("status")));
+    const cases = await Promise.all(visible.map(async (record): Promise<ProcurementCase> => {
+      if (record.get("status") === "draft") {
+        const events: DraftEvent[] = record.get("intakeEvents") ?? [];
+        const active = activeDraftEvent(events);
+        return { id: record.id, draft: { activity: draftActivity(events, active), active: Boolean(active) },
+          lastRunAt: events.at(-1)?.at ?? eventTime(record.get("createdAt")) };
+      }
       const runId = record.get("currentRunId");
       const revisionId = record.get("currentRevisionId");
       if (!isRecordId(runId) || !isRecordId(revisionId)) return { id: record.id };

@@ -81,7 +81,7 @@ for (const width of [390, 768, 1440])
       await tabTo(page, nav);
       await page.keyboard.press("Enter");
       await expect(
-        page.getByRole("heading", { name: "No submitted applications yet" }),
+        page.getByRole("heading", { name: "No applications yet" }),
       ).toBeVisible();
       await page.goto("/procurement/cases/00000000000000000000");
       const recovery = page.getByRole("link", { name: "Open Vendor Portal" });

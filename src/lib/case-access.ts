@@ -2,6 +2,7 @@ import type { Firestore } from "firebase-admin/firestore";
 import { findCorrectionTarget, type CorrectionTarget, type Decision, type DecisionStatus } from "./decision-model";
 import type { IntakeRevision } from "./intake-revision";
 import { CaseUnavailableError } from "./firebase-server";
+import type { DraftEvent } from "./draft-intake";
 export { CaseUnavailableError };
 export function isRecordId(id: unknown): id is string {
   return typeof id === "string" && /^[A-Za-z0-9]{20}$/.test(id);
@@ -23,7 +24,9 @@ export async function requireOwnedCase(
   )
     throw new CaseUnavailableError();
   const runId = record.get("currentRunId");
-  return { id: record.id, status: status as "draft" | "submitted", ...(isRecordId(runId) ? { runId } : {}) };
+  const intakeEvents: DraftEvent[] | undefined = status === "draft" ? record.get("intakeEvents") : undefined;
+  return { id: record.id, status: status as "draft" | "submitted", ...(isRecordId(runId) ? { runId } : {}),
+    ...(intakeEvents?.length ? { intakeEvents } : {}) };
 }
 
 export type CaseHistory = {
@@ -32,6 +35,7 @@ export type CaseHistory = {
   runId?: string;
   revisionId?: string;
   correctionId?: string;
+  intakeEvents?: DraftEvent[];
   currentDecision?: {
     runId: string; revisionId: string; status: DecisionStatus; reason?: string; action?: string;
     correctionTarget?: CorrectionTarget;

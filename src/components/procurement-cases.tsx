@@ -9,6 +9,7 @@ import { Action, SelectField, StatusBadge } from "./ui";
 
 const statuses = [
   ["all", "All statuses"],
+  ["draft", "Draft"],
   ["Approved", "Approved"],
   ["Pending", "Pending"],
   ["Rejected", "Rejected"],
@@ -24,7 +25,7 @@ export function ProcurementCases({ cases }: { cases: ProcurementCase[] }) {
   const [requestedPage, setRequestedPage] = useState(() =>
     Math.max(0, Math.floor(cases.findIndex(({ id }) => "case-" + id === returnId) / pageSize)));
   const term = search.trim().toLowerCase();
-  const matches = cases.filter((row) => (status === "all" || row.decision === status) &&
+  const matches = cases.filter((row) => (status === "all" || (status === "draft" ? row.draft : row.decision === status)) &&
     (row.id.toLowerCase().includes(term) || row.supplier?.toLowerCase().includes(term)));
   const pageCount = Math.ceil(matches.length / pageSize);
   const page = Math.min(requestedPage, Math.max(0, pageCount - 1));
@@ -51,15 +52,15 @@ export function ProcurementCases({ cases }: { cases: ProcurementCase[] }) {
 
   if (!cases.length) return (
     <>
-      <h2>No submitted applications yet</h2>
-      <p>Submitted applications appear here.</p>
+      <h2>No applications yet</h2>
+      <p>Applications appear when the vendor starts.</p>
       <Action asChild><Link href="/vendor">Open Vendor Portal</Link></Action>
     </>
   );
 
   return (
     <section className="intake case-list" aria-labelledby="case-list-heading">
-      <h2 id="case-list-heading">Submitted applications</h2>
+      <h2 id="case-list-heading">Applications</h2>
       <div className="case-filters">
         <label className="intake-field">Search cases
           <input type="search" value={search} onChange={(event) => {
@@ -122,7 +123,7 @@ export function ProcurementCases({ cases }: { cases: ProcurementCase[] }) {
                 <tr>
                   <th scope="col">Supplier</th>
                   <th scope="col">Status</th>
-                  <th scope="col">Reason</th>
+                  <th scope="col">Reason or progress</th>
                   <th scope="col">Latest activity</th>
                 </tr>
               </thead>
@@ -131,18 +132,18 @@ export function ProcurementCases({ cases }: { cases: ProcurementCase[] }) {
                   <tr key={row.id}>
                     <th scope="row">
                       <Link className="run-source" id={"case-" + row.id} href={`/procurement/cases/${row.id}`}
-                        aria-label={`Open case: ${row.supplier ?? "Supplier unavailable"}`}>
-                        {row.supplier ?? "Supplier unavailable"}
+                        aria-label={`Open case: ${row.supplier ?? (row.draft ? "New application" : "Supplier unavailable")}`}>
+                        {row.supplier ?? (row.draft ? "New application" : "Supplier unavailable")}
                       </Link>
                     </th>
                     <td>
                       <StatusBadge tone={row.decision === "Approved" ? "approved" : row.decision === "Pending" ? "pending" :
                         row.decision === "Rejected" ? "rejected" : "progress"}>
-                        {row.decision ?? (row.stage ? "Processing" : "Awaiting review")}
+                        {row.decision ?? (row.draft ? "Draft" : row.stage ? "Processing" : "Awaiting review")}
                       </StatusBadge>
                       {row.decision && row.stage && <p className="intake-metadata">New revision processing</p>}
                     </td>
-                    <td>{row.reason ?? "Decision pending"}</td>
+                    <td>{row.reason ?? row.draft?.activity ?? "Decision pending"}</td>
                     <td>{row.lastRunAt ? (
                       <time dateTime={new Date(row.lastRunAt).toISOString()}>
                         {new Date(row.lastRunAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}

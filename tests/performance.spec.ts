@@ -162,7 +162,7 @@ async function runJourney(page: Page, procurement: Page, files: FilePayload[], e
   const casePath = "/api/cases/" + caseId;
   try {
     await procurement.goto("/procurement");
-    await expect(procurement.getByRole("heading", { name: "No submitted applications yet" })).toBeVisible();
+    await expect(procurement.locator(`a[href="/procurement/cases/${caseId}"]`)).toBeVisible();
     const boundBefore = await clockBound(page);
     await observe(page, expected.reason, expected.status);
     await observe(procurement, expected.reason, expected.status, caseId);

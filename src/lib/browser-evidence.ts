@@ -10,7 +10,7 @@ import {
 } from "./intake-model";
 
 const maxDimension = 2000;
-export type ReadingProgress = (page: number, stage: "reading" | "ocr") => void;
+export type ReadingProgress = (page: number, stage: "reading" | "ocr" | "readable" | "unreadable") => void;
 
 type ReadingStage = "file-read" | "pdf-load" | "pdf-probe" | "pdf-raster" | "image-decode" | "ocr-worker" | "ocr-recognize";
 
@@ -153,6 +153,10 @@ export function createEvidenceReader() {
     progress: ReadingProgress,
   ) {
     signal.throwIfAborted();
+    function completed(transcript: PageTranscript) {
+      progress(transcript.page, transcript.readable ? "readable" : "unreadable");
+      return transcript;
+    }
     if (file.size > maxFileBytes) throw Error("Choose a file up to 10 MiB.");
     if (file.type !== "application/pdf") {
       progress(1, "ocr");
@@ -170,7 +174,7 @@ export function createEvidenceReader() {
         context.fillStyle = "white";
         context.fillRect(0, 0, canvas.width, canvas.height);
         context.drawImage(image, 0, 0, canvas.width, canvas.height);
-        return [await ocr(canvas, 1, signal)];
+        return [completed(await ocr(canvas, 1, signal))];
       } finally {
         image.close();
       }
@@ -201,13 +205,13 @@ export function createEvidenceReader() {
             .slice(0, maxPageText);
           const pdfTiming = browserTiming(startedAt, started);
           if (usable(text)) {
-            pages.push({
+            pages.push(completed({
               page: number,
               text,
               readable: true,
               method: "pdf-text",
               timing: pdfTiming,
-            });
+            }));
             continue;
           }
           progress(number, "ocr");
@@ -229,17 +233,17 @@ export function createEvidenceReader() {
           });
           try {
             await measureReading("pdf-raster", () => interruptible(render.promise, signal));
-            pages.push({ ...await ocr(canvas, number, signal), pdfProbeTiming: pdfTiming });
+            pages.push(completed({ ...await ocr(canvas, number, signal), pdfProbeTiming: pdfTiming }));
           } catch {
             render.cancel();
             signal.throwIfAborted();
-            pages.push({
+            pages.push(completed({
               page: number,
               text,
               readable: false,
               method: "pdf-text",
               timing: pdfTiming,
-            });
+            }));
           }
         } finally {
           page.cleanup();

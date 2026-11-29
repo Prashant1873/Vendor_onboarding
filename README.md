@@ -6,6 +6,8 @@ Each browser gets a private Firebase guest identity. The app evaluates synthetic
 
 Open **Vendor Portal**, start an application and pick **Vendor 1** in **Vendor’s Desktop** for an approval, or **Vendor 3** to correct a missing bank account holder. Use **Procurement Workspace** in the same browser to inspect the saved decisions, sources, and run history. Use fictional evidence. [Open the live demo](https://ps2-vendor-k6ya6apydq-uc.a.run.app) · [Evaluator handoff](.planning/phases/05-deployment-and-evaluation/05-SUBMISSION.md)
 
+Open Procurement in a second tab to follow the intake. A case appears when the vendor selects **Start application**. Its draft timeline shows page extraction, browser OCR, uploads, and field counts before submission. Active views poll every 750 ms and idle views every two seconds. A hidden tab pauses requests.
+
 ## Local development
 
 Use Node 22, npm, Java 21 and a modern browser on HTTPS or loopback with Web Locks and writable first-party storage. A restored guest can continue when coordination is unavailable. A fresh browser without coordination gets a recovery message.
