@@ -1,6 +1,6 @@
-# PS-2 Vendor Onboarding
+# Talos — Vendor Onboarding
 
-Each browser gets a private Firebase guest identity. The app evaluates synthetic Indian vendor evidence and returns an Approved, Pending, or Rejected decision with the reason, source evidence, and any corrective action.
+**Talos** evaluates synthetic Indian vendor evidence and returns an Approved, Pending, or Rejected decision with the reason, source evidence, and any corrective action. Each browser gets a private Firebase guest identity.
 
 ## Live demo
 

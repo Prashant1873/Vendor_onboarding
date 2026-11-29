@@ -5,10 +5,10 @@ current_phase: 05
 current_phase_name: Deployment and evaluation
 status: complete
 stopped_at: v1.0 evaluator release verified and delivered
-last_updated: "2026-11-29T15:14:09.796Z"
+last_updated: "2026-11-29T15:31:19.939Z"
 last_activity: 2026-11-29
 last_activity_desc: Phase 05 deployment and evaluation complete
-state_head: 6466aa1a7b81789746da7026909a1e7959fa3ea0
+state_head: f3556fcc9421b95817f6d65d71d58fdc5feb1206
 progress:
   total_phases: 7
   completed_phases: 7
@@ -33,7 +33,7 @@ Phase: 05 (Deployment and evaluation) — COMPLETE
 Plan: 3 of 3
 Total Plans in Phase: 3
 Status: The promoted Cloud Run revision passed final smoke and recovery checks.
-Last activity: 2026-11-29 - Completed quick task 261129-oi7: Fix visual polish issues from visual review
+Last activity: 2026-11-29 - Completed quick task 261129-swa: Redeploy Talos release and sync handoff and docs
 
 Progress: [██████████] 100%
 
@@ -50,7 +50,7 @@ The current decision and eligible follow-up record are published together. Phase
 
 ### Release configuration
 
-- Cloud Run evaluator traffic uses `ps2-vendor-00010-4tx` with live draft intake, private Firebase ownership, and decision emails for the authorized demo inbox. [Approval receipt verification](quick/261129-kgn-collect-vendor-email-and-send-approval-n/261129-kgn-SUMMARY.md)
+- Cloud Run evaluator traffic uses `ps2-vendor-00013-2rk` (Talos branding, visual polish, live draft intake, private Firebase ownership, and decision emails for the authorized demo inbox). [Deployment](phases/05-deployment-and-evaluation/05-DEPLOYMENT.md) · [Approval receipt verification](quick/261129-kgn-collect-vendor-email-and-send-approval-n/261129-kgn-SUMMARY.md)
 - The welcome uses the verified display-font fallback. Earlier controlled follow-up receipts are recorded in [Phase 5 inbox evidence](phases/05-deployment-and-evaluation/05-INBOX-UAT.md).
 
 ### Quick Tasks Completed
@@ -66,6 +66,7 @@ The current decision and eligible follow-up record are published together. Phase
 | 261129-kgn | Collect vendor email and send approval notices | 2026-11-29 | 605dbba | Verified and deployed | [261129-kgn](./quick/261129-kgn-collect-vendor-email-and-send-approval-n/) |
 | 8 | Brand platform as Talos and remove PS-2 heading | 2026-11-29 | 692fe9b | — | — |
 | 261129-oi7 | Fix visual polish issues from visual review | 2026-11-29 | 6466aa1 | Verified | [261129-oi7-fix-visual-polish-issues-from-visual-rev](./quick/261129-oi7-fix-visual-polish-issues-from-visual-rev/) |
+| 261129-swa | Redeploy Talos release and sync handoff and docs | 2026-11-29 | f3556fc | Verified and deployed | [261129-swa-redeploy-talos-release-and-sync-handoff-](./quick/261129-swa-redeploy-talos-release-and-sync-handoff-/) |
 
 ### Roadmap Evolution
 
