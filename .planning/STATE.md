@@ -5,10 +5,10 @@ current_phase: 05
 current_phase_name: Deployment and evaluation
 status: complete
 stopped_at: v1.0 evaluator release verified and delivered
-last_updated: "2026-11-29T15:32:09.764Z"
+last_updated: "2026-11-29T15:32:25.581Z"
 last_activity: 2026-11-29
 last_activity_desc: Phase 05 deployment and evaluation complete
-state_head: 20ebbcc65ab1b99ffdf401a74a65cd5671dd807d
+state_head: 3736ae5956a73acb6356f7e065131f375177d7ca
 progress:
   total_phases: 7
   completed_phases: 7
@@ -68,7 +68,7 @@ The current decision and eligible follow-up record are published together. Phase
 | 261129-oi7 | Fix visual polish issues from visual review | 2026-11-29 | 6466aa1 | Verified | [261129-oi7-fix-visual-polish-issues-from-visual-rev](./quick/261129-oi7-fix-visual-polish-issues-from-visual-rev/) |
 | 261129-swa | Redeploy Talos release and sync handoff and docs | 2026-11-29 | f3556fc | Verified and deployed | [261129-swa-redeploy-talos-release-and-sync-handoff-](./quick/261129-swa-redeploy-talos-release-and-sync-handoff-/) |
 | 261129-swa | Redeploy Talos release and sync handoff and docs | 2026-11-29 | f3556fc | Verified and deployed | [261129-swa-redeploy-talos-release-and-sync-handoff-](./quick/261129-swa-redeploy-talos-release-and-sync-handoff-/) |
-| 261129-swa | Redeploy Talos release and sync handoff and docs | 2026-11-29 | ec97790 | Verified and deployed | [261129-swa-redeploy-talos-release-and-sync-handoff-](./quick/261129-swa-redeploy-talos-release-and-sync-handoff-/) |
+| 261129-swa | Redeploy Talos release and sync handoff and docs | 2026-11-29 | 20ebbcc | Verified and deployed | [261129-swa-redeploy-talos-release-and-sync-handoff-](./quick/261129-swa-redeploy-talos-release-and-sync-handoff-/) |
 
 ### Roadmap Evolution
 
