@@ -63,7 +63,7 @@ export function ProcurementCases({ cases }: { cases: ProcurementCase[] }) {
       <h2 id="case-list-heading">Applications</h2>
       <div className="case-filters">
         <label className="intake-field">Search cases
-          <input type="search" value={search} onChange={(event) => {
+          <input type="search" placeholder="Supplier or case ID" value={search} onChange={(event) => {
             setSearch(event.target.value);
             setRequestedPage(0);
           }} />

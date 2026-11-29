@@ -80,7 +80,7 @@ export function RunEvidence({ caseId, runId, revisionId, source, candidates, onC
         opacity: { duration: 0.16 },
       }}>
       <div className="intake-row">
-        <h4 ref={heading} tabIndex={-1}>{name} · Page {pageNumber}</h4>
+        <h4 ref={heading} tabIndex={-1}>{name} · <span className="evidence-page">Page {pageNumber}</span></h4>
         <Action secondary onClick={onClose}>Close source</Action>
       </div>
       <p className="intake-metadata">Revision {revisionId}</p>
@@ -100,11 +100,16 @@ export function RunEvidence({ caseId, runId, revisionId, source, candidates, onC
           alt={`${name}, page ${pageNumber}`} onError={() => setFailed(true)} />
       ) : <p role="status">Loading evidence…</p>}
       {original && <a href={original} target="_blank" rel="noreferrer">Open source document</a>}
-      {excerpts.map(({ field, source }, index) => (
-        <blockquote key={`${field}-${index}`} className="intake-excerpt">
-          <strong>{fields[field]}</strong> {source.excerpt}
-        </blockquote>
-      ))}
+      {excerpts.map(({ field, source }, index) => {
+        const label = fields[field];
+        const escapedLabel = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const cleanedExcerpt = source.excerpt.replace(new RegExp(`^${escapedLabel}\\s*:\\s*`, "i"), "").trimStart();
+        return (
+          <blockquote key={`${field}-${index}`} className="intake-excerpt">
+            <strong>{label}:</strong> {cleanedExcerpt}
+          </blockquote>
+        );
+      })}
     </motion.div>
   );
 }

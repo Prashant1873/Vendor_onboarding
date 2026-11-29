@@ -356,7 +356,9 @@ export function IntakeRun({
                   <h3>Findings</h3>
                   {decision ? (
                     <ul className="intake-list">
-                      {decision.findings.map((finding) => (
+                      {decision.findings
+                        .filter((finding) => !(finding.id === decision.primaryFindingId && finding.sources.length === 0))
+                        .map((finding) => (
                         <li key={finding.id}>
                           <p>{finding.id === decision.primaryFindingId ? "Source of the decision" : finding.reason}</p>
                           {finding.sources.length > 0 && (

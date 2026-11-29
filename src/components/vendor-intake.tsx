@@ -511,10 +511,13 @@ export function VendorIntake({
             if (canAdvance) void save(true);
           }}>
           {correctionId && (
-            <ul className="change-summary" aria-label="Changed items">
-              {changedFiles.map(({ id, name }) => <li key={id}>{name}</li>)}
-              {changedFields.map((field) => <li key={field}>{fields[field]} · {values[field] || "Cleared"}</li>)}
-            </ul>
+            <div className="intake-block">
+              <p className="intake-metadata">Changed items</p>
+              <ul className="intake-list change-summary" aria-label="Changed items">
+                {changedFiles.map(({ id, name }) => <li key={id}>{name}</li>)}
+                {changedFields.map((field) => <li key={field}>{fields[field]} · {values[field] || "Cleared"}</li>)}
+              </ul>
+            </div>
           )}
           {(!!issues.length || !!needsAttention.length) && (
             <section className="intake-block" aria-labelledby="review-attention">
@@ -528,13 +531,14 @@ export function VendorIntake({
           {fieldGroups.map(({ label, fields: group }) => {
             const editable = group.filter((field) => visibleFields.includes(field) && !needsAttention.includes(field));
             if (!editable.length) return null;
+            const paymentFallback = label === "Payment" && !values.holder;
             const summary = label === "Business" ? values.legalName
               : label === "Tax" ? values.gstRegistered === "yes" ? "GST registered" : "Tax details"
-              : values.holder;
+              : values.holder || "Account holder needed";
             return (
               <div key={label} className="review-group">
                 <h3>{label}</h3>
-                {summary && <p>{summary}</p>}
+                {summary && <p className={paymentFallback ? "intake-metadata" : undefined}>{summary}</p>}
                 <Disclosure label={`Edit ${label.toLowerCase()} details`}>
                   <div className="intake-grid">{editable.map(editField)}</div>
                 </Disclosure>
