@@ -1,14 +1,14 @@
 ---
 gsd_state_version: "1.0"
 milestone: v1.0
-current_phase: "05"
+current_phase: 05
 current_phase_name: Deployment and evaluation
 status: complete
 stopped_at: v1.0 evaluator release verified and delivered
-last_updated: "2026-11-29T08:45:29.000Z"
+last_updated: "2026-11-29T12:03:22.295Z"
 last_activity: 2026-11-29
 last_activity_desc: Phase 05 deployment and evaluation complete
-state_head: d28f5d51e1e933d6d3cdcd2c204113271ec0db63
+state_head: 692fe9b85bf1393285e77b3bfe09819856213b7b
 progress:
   total_phases: 7
   completed_phases: 7
@@ -64,6 +64,7 @@ The current decision and eligible follow-up record are published together. Phase
 | 261127-b9o | Redesign the vendor desktop | 2026-11-27 | 5a8abdc | Verified | [261127-b9o-redesign-the-vendor-desktop](./quick/261127-b9o-redesign-the-vendor-desktop/) |
 | 261129-k3v | Show draft intake progress in Procurement | 2026-11-29 | ec1f3e1 | Verified and deployed | [261129-k3v](./quick/261129-k3v-show-draft-intake-progress-in-procuremen/) |
 | 261129-kgn | Collect vendor email and send approval notices | 2026-11-29 | 605dbba | Verified and deployed | [261129-kgn](./quick/261129-kgn-collect-vendor-email-and-send-approval-n/) |
+| 8 | Brand platform as Talos and remove PS-2 heading | 2026-11-29 | 692fe9b | — | — |
 
 ### Roadmap Evolution
 
