@@ -81,6 +81,7 @@ export type RequiredEvidence = {
   present: boolean;
 };
 export type IntakeReview = {
+  contactEmail?: string;
   version: number;
   files: IntakeFile[];
   edits: IntakeValues;

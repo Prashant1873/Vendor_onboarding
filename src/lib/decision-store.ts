@@ -20,6 +20,7 @@ import type {
 import type { IntakeRevision } from "./intake-revision";
 import { caseRef, IntakeError, traceIntakePerformance } from "./intake-server";
 import { referenceVersion } from "./synthetic-references";
+import { decisionNotice } from "./notice-store";
 
 export const decisionPolicy = { rulesVersion, referenceVersion };
 type RevisionFile = IntakeRevision["files"][number];
@@ -227,23 +228,9 @@ export async function finalizeIntakeDecision(
       tx.update(record, {
         currentDecision: { revisionId, runId, status: decision.status },
       });
-      if (decision.status !== "Approved") {
-        const finding = decision.findings.find(
-          ({ id }) => id === decision.primaryFindingId,
-        )!;
-        tx.create(record.collection("notices").doc(runId), {
-          caseId,
-          revisionId,
-          runId,
-          status: decision.status,
-          state: "queued",
-          idempotencyKey: `decision/${caseId}/${runId}`,
-          reasonCode: finding.code,
-          reason: finding.reason,
-          action: finding.action,
-          createdAt: decidedAt,
-        });
-      }
+      if (decision.status !== "Approved" || revision.contactEmail)
+        tx.create(record.collection("notices").doc(runId),
+          decisionNotice(caseId, runId, revisionId, decision, revision.contactEmail ?? null));
     }
     return decision;
   });

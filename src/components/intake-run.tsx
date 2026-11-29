@@ -21,7 +21,7 @@ import type { NoticeState } from "@/lib/notice-store";
 type Run = {
   run: { id: string; stage: string; revisionId?: string };
   decision?: Decision;
-  notice?: { reason: string; action?: string; state: NoticeState; canDispatch: boolean; nextAttemptAt?: number };
+  notice?: { reason: string; action?: string; state: NoticeState; canDispatch: boolean; emailRequested?: boolean; nextAttemptAt?: number };
   events?: RunEvent[];
   revision?: {
     values: IntakeValues;
@@ -70,6 +70,9 @@ export function IntakeRun({
   const [data, setData] = useState<Run>();
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
+  const [decisionEmail, setDecisionEmail] = useState("");
+  const [emailBusy, setEmailBusy] = useState(false);
+  const [emailFeedback, setEmailFeedback] = useState("");
   const [selection, setSelection] = useState<SelectedEvidence>();
   const [pane, setPane] = useState<"findings" | "evidence">("findings");
   const heading = useRef<HTMLHeadingElement>(null);
@@ -82,6 +85,23 @@ export function IntakeRun({
   }, [onDecision]);
   const scope = useId();
   const path = `/api/cases/${caseId}/runs/${runId}`;
+
+  async function sendDecisionEmail() {
+    setEmailBusy(true);
+    setEmailFeedback("");
+    try {
+      const response = await guestFetch(`${path}/notice`, { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contactEmail: decisionEmail.trim() }) });
+      const result = await response.json();
+      if (!response.ok) throw Error(result.error || "Unable to request the decision email.");
+      setDecisionEmail("");
+      setRetry((value) => value + 1);
+    } catch (failure) {
+      setEmailFeedback(failure instanceof Error ? failure.message : "Unable to request the decision email.");
+    } finally {
+      setEmailBusy(false);
+    }
+  }
 
   useEffect(() => {
     if (focusOnMount) heading.current?.focus();
@@ -270,8 +290,23 @@ export function IntakeRun({
           <p className="decision-reason">{data.notice?.reason ?? primary?.reason}</p>
           {(data.notice?.action || primary?.action) && <p>{data.notice?.action ?? primary?.action}</p>}
           {data.notice?.action && correctionAction?.(findCorrectionTarget(primary, revision?.files ?? []))}
-          {data.notice?.state === "accepted" && <p className="intake-metadata">Accepted by email provider</p>}
-          {data.notice?.state === "failed" && <p className="intake-metadata">Email could not be sent. Your next action is shown above.</p>}
+          {vendor && data.notice?.state === "accepted" && <p className="intake-metadata">Decision email accepted by the provider.</p>}
+          {vendor && data.notice?.state === "failed" && <p className="intake-metadata">Email could not be sent. Your decision is available here.</p>}
+          {vendor && data.notice?.emailRequested && data.notice.state === "queued" && !data.notice.canDispatch && (
+            <p className="intake-metadata">Email delivery is unavailable for this address. Your decision is available here.</p>
+          )}
+          {vendor && !historical && (!data.notice || (data.notice.state === "queued" && !data.notice.canDispatch)) && (
+            <details className="run-disclosure">
+              <summary>Email my decision</summary>
+              <form className="intake-field" onSubmit={(event) => { event.preventDefault(); if (!emailBusy) void sendDecisionEmail(); }}>
+                <label htmlFor={`${scope}-email`}>Decision email</label>
+                <input id={`${scope}-email`} type="email" required autoComplete="email" maxLength={254} disabled={emailBusy}
+                  value={decisionEmail} onChange={(event) => setDecisionEmail(event.target.value)} />
+                <Action type="submit" disabled={emailBusy}>{emailBusy ? "Requesting email…" : "Email decision"}</Action>
+                {emailFeedback && <Alert>{emailFeedback}</Alert>}
+              </form>
+            </details>
+          )}
         </div>
       ) : (
         <>

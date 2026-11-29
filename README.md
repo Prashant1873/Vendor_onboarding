@@ -67,7 +67,9 @@ For cloud mode, give the runtime identity `roles/storage.objectCreator` and `rol
 
 ### Controlled notice email
 
-Cloud mode sends eligible Pending and Rejected notices through Resend when all four server settings are configured. Mount `RESEND_API_KEY` from Secret Manager. Set `PS2_NOTICE_FROM` to the verified sender, `PS2_NOTICE_RECIPIENT` to the single authorized demo inbox, and `PS2_NOTICE_ORIGIN` to the application's HTTPS origin. Emulator mode uses injected providers for tests.
+Enter the configured inbox at **Decision email** on the vendor review screen to request an Approved, Pending, or Rejected decision email. In the original browser, a previously submitted case also offers **Email my decision** if an email can still be requested. Cloud Run sends to the vendor-entered address when it matches the configured demo inbox. The decision and its follow-up stay available in the portal.
+
+Mount `RESEND_API_KEY` from Secret Manager on the evaluator revision. Set `PS2_NOTICE_FROM` to the sender, `PS2_NOTICE_RECIPIENT` to the single authorized demo inbox, and `PS2_NOTICE_ORIGIN` to the application's HTTPS origin. Configure these settings after the build stages a candidate and before promoting the email-enabled revision. Emulator mode uses injected providers for tests.
 
 The decision and in-app notice are saved before dispatch. The original browser can open the authenticated case link. Reopening a current vendor case resumes eligible retries after an interrupted request. Resend acceptance records a provider ID. Verify actual receipt separately in the controlled inbox. [Resend idempotency keys](https://resend.com/docs/dashboard/emails/idempotency-keys)
 

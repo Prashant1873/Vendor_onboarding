@@ -5,7 +5,7 @@ import type { Decision } from "./decision-model";
 import { decisionPolicy } from "./decision-store";
 import { eventTime, recoveryToolLabels, type RunEvent } from "./run-events";
 import { requireNoticeLeaseFree } from "./notice-store";
-import { resendTransport } from "./resend-notices";
+import { permittedNoticeRecipient, resendTransport } from "./resend-notices";
 import { classifyEvidence, deriveReview } from "./evidence-fields";
 import { CaseUnavailableError, getFirebaseServices } from "./firebase-server";
 import {
@@ -13,6 +13,7 @@ import {
   IntakeError,
   isObject,
   ownDraft,
+  parseContactEmail,
   parseValues,
   readyFiles,
 } from "./intake-server";
@@ -33,6 +34,7 @@ type FilePointer = Omit<IntakeFile, "pages"> & {
 };
 export type IntakeRevision = {
   caseId: string;
+  contactEmail?: string;
   values: IntakeValues;
   edits: IntakeValues;
   candidates: Candidate[];
@@ -61,6 +63,7 @@ export async function submitIntake(
   )
     throw new IntakeError("Review your uploaded evidence before submitting.");
   const edits = parseValues(input.edits);
+  const requestedEmail = Object.hasOwn(input, "contactEmail") ? parseContactEmail(input.contactEmail) : undefined;
   const choices = files
     .map((file) => {
       if (
@@ -76,7 +79,8 @@ export async function submitIntake(
   if (new Set(choices.map(({ id }) => id)).size !== choices.length)
     throw new IntakeError("An evidence file was selected more than once.");
   const hash = createHash("sha256")
-    .update(JSON.stringify([version, Object.entries(edits).sort(), choices, ...(correctionId ? [correctionId] : [])]))
+    .update(JSON.stringify([version, Object.entries(edits).sort(), choices, ...(correctionId ? [correctionId] : []),
+      ...(requestedEmail === undefined ? [] : [requestedEmail])]))
     .digest("hex");
   const ref = caseRef(caseId);
   const { db } = getFirebaseServices();
@@ -122,10 +126,12 @@ export async function submitIntake(
         409,
       );
     const workspaceRecord = await tx.get(workspace);
+    const contactEmail = requestedEmail === undefined ? reviewDraft.contactEmail : requestedEmail;
     const review = deriveReview(current, edits, version, { uid, caseId });
     const now = FieldValue.serverTimestamp();
     const snapshot: IntakeRevision = {
       caseId,
+      ...(contactEmail ? { contactEmail } : {}),
       values: review.values,
       edits: review.edits,
       candidates: review.candidates,
@@ -158,6 +164,7 @@ export async function submitIntake(
     tx.create(receipt, { hash, revisionId: revision.id, runId: run.id });
     tx.update(ref, {
       status: "submitted",
+      contactEmail: FieldValue.delete(),
       intakeEvents: FieldValue.delete(),
       currentRevisionId: revision.id,
       currentRunId: run.id,
@@ -235,6 +242,8 @@ export async function loadIntakeRun(
     runRef.collection("events").get(),
   ]);
   const decision = storedRun.get("decision") as Decision | undefined;
+  const recipient: unknown = notice.get("recipient");
+  const transport = mode === "cloud" ? resendTransport() : undefined;
   return {
     run: { ...run, stage: storedRun.get("stage") as string },
     events: projectEvents(storedRun, record.files, attempts.docs, skips.docs, decision),
@@ -242,7 +251,8 @@ export async function loadIntakeRun(
     ...(notice.get("caseId") === caseId && notice.get("revisionId") === run.revisionId && notice.get("runId") === run.id
       ? { notice: {
         reason: notice.get("reason"), action: notice.get("action"), state: notice.get("state"),
-        canDispatch: mode === "cloud" && Boolean(resendTransport()),
+        emailRequested: typeof recipient === "string",
+        canDispatch: permittedNoticeRecipient(recipient, transport) || Boolean(transport && notice.get("message")),
         nextAttemptAt: notice.get("nextAttemptAt") ?? notice.get("lease.expiresAt"),
       } } : {}),
     revision: {

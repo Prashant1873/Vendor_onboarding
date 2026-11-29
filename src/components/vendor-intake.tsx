@@ -5,6 +5,7 @@ import { createEvidenceReader } from "@/lib/browser-evidence";
 import { guestFetch } from "@/lib/guest-client";
 import { deriveReview } from "@/lib/evidence-fields";
 import { browserTiming } from "@/lib/run-events";
+import { validNoticeEmail } from "@/lib/notice-email";
 import { draftEventLimit, draftProgressInterval, type DraftUpdate } from "@/lib/draft-intake";
 import {
   fields,
@@ -113,6 +114,7 @@ export function VendorIntake({
   const [review, setReview] = useState<IntakeReview>();
   const [step, setStep] = useState<Step>("upload");
   const [pendingEdits, setPendingEdits] = useState<IntakeValues>({});
+  const [pendingEmail, setPendingEmail] = useState<string>();
   const [progress, setProgress] = useState<Progress[]>([]);
   const [announcement, setAnnouncement] = useState("");
   const [error, setError] = useState("");
@@ -311,6 +313,11 @@ export function VendorIntake({
 
   async function save(submit: boolean, next?: Step) {
     if (!review || controller.current) return;
+    const email = pendingEmail?.trim();
+    if (email && !validNoticeEmail(email)) {
+      setError("Enter a valid email address.");
+      return;
+    }
     const request = new AbortController();
     controller.current = request;
     setBusy(true);
@@ -321,6 +328,7 @@ export function VendorIntake({
           version: review.version,
           correctionId,
           edits,
+          ...(email === undefined ? {} : { contactEmail: email }),
           files: review.files.map(({ id, generation }) => ({ id, generation })),
         };
         const encoded = JSON.stringify(payload);
@@ -341,11 +349,12 @@ export function VendorIntake({
         const saved = await responseData<IntakeReview>(
           await guestFetch(
             path,
-            json("PATCH", { version: review.version, edits }, request.signal),
+            json("PATCH", { version: review.version, edits, ...(email === undefined ? {} : { contactEmail: email }) }, request.signal),
           ),
         );
         setReview(saved);
         setPendingEdits({});
+        setPendingEmail(undefined);
         setAnnouncement("Review saved.");
         if (next) showStep(next);
       }
@@ -422,7 +431,7 @@ export function VendorIntake({
   }
 
   function back() {
-    if (Object.keys(pendingEdits).length) void save(false, "upload");
+    if (Object.keys(pendingEdits).length || pendingEmail !== undefined) void save(false, "upload");
     else showStep("upload");
   }
 
@@ -539,10 +548,17 @@ export function VendorIntake({
               ))}
             </ul>
           </Disclosure>
+          <div className="intake-field">
+            <label htmlFor="decision-email">Decision email <span className="intake-metadata">(optional)</span></label>
+            <input id="decision-email" type="email" autoComplete="email" maxLength={254} disabled={busy}
+              value={pendingEmail ?? review.contactEmail ?? ""} onChange={(event) => setPendingEmail(event.target.value)}
+              aria-describedby="decision-email-help" />
+            <p id="decision-email-help" className="intake-metadata">Use the configured demo inbox to receive your approval or follow-up by email.</p>
+          </div>
           <div className="intake-actions">
             <Action type="submit" disabled={!canAdvance}>{correctionId ? "Resubmit" : "Submit for review"}</Action>
             <Action secondary disabled={busy} onClick={back}>Back</Action>
-            {!!Object.keys(pendingEdits).length &&
+            {(!!Object.keys(pendingEdits).length || pendingEmail !== undefined) &&
               <Action secondary disabled={busy} onClick={() => void save(false)}>Save changes</Action>}
           </div>
         </form>

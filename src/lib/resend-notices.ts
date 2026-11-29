@@ -1,3 +1,5 @@
+import { validNoticeEmail } from "./notice-email";
+
 export type NoticeEnvelope = { from: string; to: string[]; subject: string; text: string };
 export type NoticeDelivery =
   | { kind: "accepted"; providerId: string }
@@ -13,12 +15,17 @@ export type NoticeTransport = {
 const api = "https://api.resend.com/emails";
 export const noticeTimeoutMs = 4500;
 
+export function permittedNoticeRecipient(recipient: unknown, transport: NoticeTransport | undefined): recipient is string {
+  return typeof recipient === "string" && validNoticeEmail(recipient) &&
+    recipient.toLowerCase() === transport?.recipient.toLowerCase();
+}
+
 export function resendTransport(
   env: Readonly<Record<string, string | undefined>> = process.env,
   sendRequest = fetch,
 ): NoticeTransport | undefined {
   const { RESEND_API_KEY: key, PS2_NOTICE_FROM: from, PS2_NOTICE_RECIPIENT: recipient, PS2_NOTICE_ORIGIN: originInput } = env;
-  if (!key || !from || !recipient || !originInput || !/^[^\s,@]+@[^\s,@]+\.[^\s,@]+$/.test(recipient)) return;
+  if (!key || !from || !recipient || !originInput || !validNoticeEmail(recipient)) return;
   let origin: URL;
   try { origin = new URL(originInput); } catch { return; }
   if (origin.protocol !== "https:" || origin.username || origin.password || origin.pathname !== "/" || origin.search || origin.hash) return;

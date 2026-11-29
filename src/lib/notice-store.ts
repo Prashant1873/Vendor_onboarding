@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto";
-import type { DocumentSnapshot, Transaction } from "firebase-admin/firestore";
+import { FieldValue, type DocumentSnapshot, type Transaction } from "firebase-admin/firestore";
 import { isRecordId } from "./case-access";
+import type { Decision } from "./decision-model";
 import { CaseUnavailableError, getFirebaseServices } from "./firebase-server";
 import { caseRef, IntakeError } from "./intake-server";
-import { noticeTimeoutMs, resendTransport, type NoticeDelivery, type NoticeEnvelope, type NoticeTransport } from "./resend-notices";
+import { noticeTimeoutMs, permittedNoticeRecipient, resendTransport, type NoticeDelivery, type NoticeEnvelope, type NoticeTransport } from "./resend-notices";
 
 const leaseMs = noticeTimeoutMs + 10_000;
 const windowMs = 23 * 60 * 60 * 1000;
@@ -19,11 +20,39 @@ export async function requireNoticeLeaseFree(tx: Transaction, record: DocumentSn
     throw new IntakeError("A notification is being sent. Your correction is saved. Try Resubmit again shortly.", 409);
 }
 
-function noticeMessage(notice: DocumentSnapshot, transport: NoticeTransport): NoticeEnvelope {
+export function decisionNotice(caseId: string, runId: string, revisionId: string, decision: Decision, recipient: string | null) {
+  const finding = decision.findings.find(({ id }) => id === decision.primaryFindingId)!;
+  return { caseId, revisionId, runId, status: decision.status, recipient, state: "queued",
+    idempotencyKey: `decision/${caseId}/${runId}`, reasonCode: finding.code, reason: finding.reason,
+    ...(finding.action ? { action: finding.action } : {}), createdAt: FieldValue.serverTimestamp() };
+}
+
+export async function requestDecisionEmail(uid: string, caseId: string, runId: string, recipient: string) {
+  if (!isRecordId(runId)) throw new CaseUnavailableError();
+  const { db } = getFirebaseServices();
+  const record = caseRef(caseId);
+  const run = record.collection("runs").doc(runId);
+  const notice = record.collection("notices").doc(runId);
+  await db.runTransaction(async (tx) => {
+    const [parent, result, saved] = await tx.getAll(record, run, notice);
+    const revisionId = result.get("revisionId");
+    const decision = result.get("decision") as Decision | undefined;
+    if (parent.get("ownerUid") !== uid || parent.get("status") !== "submitted" || result.get("caseId") !== caseId ||
+        !isRecordId(revisionId) || parent.get("currentRunId") !== runId || parent.get("currentRevisionId") !== revisionId ||
+        parent.get("currentDecision.runId") !== runId || parent.get("currentDecision.revisionId") !== revisionId ||
+        !decision || parent.get("currentDecision.status") !== decision.status) throw new CaseUnavailableError();
+    const revision = await tx.get(record.collection("revisions").doc(revisionId));
+    if (revision.get("caseId") !== caseId) throw new CaseUnavailableError();
+    if (!saved.exists) tx.create(notice, decisionNotice(caseId, runId, revisionId, decision, recipient));
+    else if ((saved.get("attemptCount") ?? 0) === 0 && saved.get("state") === "queued") tx.update(notice, { recipient });
+  });
+}
+
+function noticeMessage(notice: DocumentSnapshot, transport: NoticeTransport, recipient: string): NoticeEnvelope {
   const status = notice.get("status");
   const link = `${transport.origin}/vendor/cases/${notice.get("caseId")}`;
   return {
-    from: transport.from, to: [transport.recipient], subject: `Vendor application ${status}`,
+    from: transport.from, to: [recipient], subject: `Vendor application ${status}`,
     text: [`Status: ${status}`, notice.get("reason"), notice.get("action"), `Open your case: ${link}`,
       "Open this link in the browser where you submitted your application."].filter(Boolean).join("\n\n"),
   };
@@ -47,7 +76,7 @@ export async function dispatchNotice(uid: string, caseId: string, runId: string,
     const status = saved.get("status");
     const key = saved.get("idempotencyKey");
     if (!isRecordId(revisionId) || saved.get("caseId") !== caseId || saved.get("runId") !== runId || saved.get("revisionId") !== revisionId ||
-        !["Pending", "Rejected"].includes(status) || result.get("decision.status") !== status ||
+        !["Approved", "Pending", "Rejected"].includes(status) || result.get("decision.status") !== status ||
         key !== `decision/${caseId}/${runId}` || typeof saved.get("reason") !== "string")
       throw new CaseUnavailableError();
     const revision = await tx.get(record.collection("revisions").doc(revisionId));
@@ -71,7 +100,12 @@ export async function dispatchNotice(uid: string, caseId: string, runId: string,
       return { state: finalState };
     }
     if (!transport || (saved.get("nextAttemptAt") ?? 0) > now) return { state: transport ? state : "unconfigured" as const };
-    const message = (saved.get("message") as NoticeEnvelope | undefined) ?? noticeMessage(saved, transport);
+    let message = saved.get("message") as NoticeEnvelope | undefined;
+    if (!message) {
+      const recipient: unknown = saved.get("recipient");
+      if (!permittedNoticeRecipient(recipient, transport)) return { state: "unconfigured" as const };
+      message = noticeMessage(saved, transport, recipient);
+    }
     if (state === "sending" && lease)
       tx.update(notice.collection("attempts").doc(lease.id), { state: "interrupted", endedAt: now });
     const expiresAt = now + leaseMs;

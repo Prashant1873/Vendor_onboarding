@@ -17,10 +17,10 @@ async function noticeFixture(uid: string, status: DecisionStatus = "Pending") {
     record.set({ ownerUid: uid, status: "submitted", currentRunId: run.id, currentRevisionId: revision.id,
       currentDecision: { runId: run.id, revisionId: revision.id, status } }),
     run.set({ caseId: record.id, revisionId: revision.id, stage: "evidence-ready", createdAt: new Date(),
-      decision: { status, primaryFindingId: "top", findings: [{ id: "top", reason, action, sources: [] }] } }),
+      decision: { status, primaryFindingId: "top", findings: [{ id: "top", code: "fixture-decision", reason, action, sources: [] }] } }),
     revision.set({ caseId: record.id, values: {}, files: [], candidates: [], edits: {}, issues: [], required: [] }),
     ...(status === "Approved" ? [] : [notice.set({ caseId: record.id, runId: run.id, revisionId: revision.id, status, state: "queued",
-      idempotencyKey: `decision/${record.id}/${run.id}`, reason, action })]),
+      idempotencyKey: `decision/${record.id}/${run.id}`, recipient: "controlled@example.test", reason, action })]),
   ]);
   return { record, run, revision, notice, reason, action };
 }
@@ -48,6 +48,65 @@ test("the Resend adapter sends the idempotency header and classifies provider re
   });
   expect(await adapter?.send(message, "test-key")).toEqual({ kind: "retryable", code: "provider-request-in-progress" });
   expect(await adapter?.send(message, "test-key")).toEqual({ kind: "accepted", providerId: "resend-test" });
+});
+
+test("vendor enters an email on review and their approval is sent once to that address", async ({ page }) => {
+  test.slow();
+  const guest = await enter(page);
+  await page.getByRole("button", { name: "Start application" }).click();
+  await page.waitForURL(/\/vendor\/cases\/[A-Za-z0-9]{20}$/);
+  const caseId = new URL(page.url()).pathname.split("/").at(-1)!;
+  await page.getByRole("button", { name: "Upload Document" }).click();
+  const desktop = page.getByRole("dialog");
+  await desktop.getByRole("button", { name: "Vendor 1" }).click();
+  for (const option of await desktop.getByRole("checkbox").all()) await option.check();
+  await desktop.getByRole("button", { name: "Use selected files" }).click();
+  await page.getByRole("button", { name: "Review details" }).click();
+  const email = page.getByLabel("Decision email");
+  await expect(email).toHaveAttribute("type", "email");
+  await email.fill("controlled@example.test");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("button", { name: "Save changes" })).toBeHidden();
+  await page.reload();
+  await expect(email).toHaveValue("controlled@example.test");
+  await page.getByRole("button", { name: "Submit for review" }).click();
+  await expect(page.getByRole("heading", { name: "Approved", exact: true })).toBeVisible();
+  const record = services().db.collection("cases").doc(caseId);
+  const runId = (await record.get()).get("currentRunId") as string;
+  const notice = record.collection("notices").doc(runId);
+  expect((await notice.get()).data()).toMatchObject({ status: "Approved", recipient: "controlled@example.test", state: "queued" });
+  const mismatched = transport(async () => { throw Error("An address outside the demo inbox cannot dispatch."); });
+  expect(await dispatchNotice(guest.uid, caseId, runId, { ...mismatched, recipient: "someone-else@example.test" })).toBe("unconfigured");
+  const messages: Parameters<NoticeTransport["send"]>[] = [];
+  const allowed = transport(async (...args) => { messages.push(args); return { kind: "accepted", providerId: "approval-fixture" }; });
+  expect(await dispatchNotice(guest.uid, caseId, runId, allowed)).toBe("accepted");
+  expect(await dispatchNotice(guest.uid, caseId, runId, allowed)).toBe("accepted");
+  expect(messages).toHaveLength(1);
+  expect(messages[0][0]).toMatchObject({ to: ["controlled@example.test"], subject: "Vendor application Approved" });
+  expect(messages[0][0].text).toContain(`/vendor/cases/${caseId}`);
+  const response = await page.request.get(`/api/cases/${caseId}/runs/${runId}`, { headers: guest.headers });
+  const published = await response.json();
+  expect(published.notice).toMatchObject({ state: "accepted", emailRequested: true });
+  expect(JSON.stringify(published)).not.toContain("controlled@example.test");
+});
+
+test("an existing approval can request an email from the owning browser", async ({ page, browser }) => {
+  const owner = await enter(page);
+  const { record, run, notice } = await noticeFixture(owner.uid, "Approved");
+  await page.goto(`/vendor/cases/${record.id}`);
+  await page.getByText("Email my decision", { exact: true }).click();
+  await page.getByLabel("Decision email").fill("controlled@example.test");
+  const path = `/api/cases/${record.id}/runs/${run.id}/notice`;
+  const foreign = await browser.newPage({ baseURL: process.env.PS2_TEST_ORIGIN });
+  try {
+    const other = await enter(foreign);
+    const denied = await foreign.request.post(path, { headers: other.headers, data: { contactEmail: "controlled@example.test" } });
+    expect(denied.status()).toBe(404);
+    expect((await notice.get()).exists).toBe(false);
+  } finally { await foreign.close(); }
+  await page.getByRole("button", { name: "Email decision" }).click();
+  await expect(page.getByText("Email delivery is unavailable for this address. Your decision is available here.")).toBeVisible();
+  expect((await notice.get()).data()).toMatchObject({ status: "Approved", recipient: "controlled@example.test" });
 });
 
 test("an uncertain provider result retries the same payload and key and records only provider acceptance", async ({ page }) => {
@@ -124,7 +183,7 @@ test("a dispatch claim excludes a concurrent send and a conflicting correction s
   expect((await notice.get()).get("state")).toBe("accepted");
 });
 
-test("expired, superseded and Approved notices never send and a foreign guest is denied", async ({ page, browser }) => {
+test("expired, superseded and approval without an email never send and a foreign guest is denied", async ({ page, browser }) => {
   test.slow();
   const owner = await enter(page);
   const pending = await noticeFixture(owner.uid);

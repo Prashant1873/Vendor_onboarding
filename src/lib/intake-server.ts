@@ -4,6 +4,7 @@ import { isRecordId } from "./case-access";
 import { deriveReview } from "./evidence-fields";
 import type { IntakeRevision } from "./intake-revision";
 import { browserTiming, parseBrowserTiming } from "./run-events";
+import { validNoticeEmail } from "./notice-email";
 import {
   CaseUnavailableError,
   getFirebaseServices,
@@ -134,6 +135,14 @@ export function parseValues(input: unknown): IntakeValues {
   return values;
 }
 
+export function parseContactEmail(value: unknown): string | null {
+  if (typeof value !== "string") throw new IntakeError("Enter a valid email address.");
+  const email = value.trim();
+  if (!email) return null;
+  if (!validNoticeEmail(email)) throw new IntakeError("Enter a valid email address.");
+  return email;
+}
+
 export function caseRef(caseId: string) {
   if (!isRecordId(caseId)) throw new CaseUnavailableError();
   return getFirebaseServices().db.collection("cases").doc(caseId);
@@ -152,9 +161,10 @@ export async function ownDraft(
       snapshot.get("status") === "submitted" &&
       correction.revisionId === snapshot.get("currentRevisionId") &&
       correction.runId === snapshot.get("currentRunId"))
-    return { version: correction.version, edits: correction.edits, correction };
+    return { version: correction.version, edits: correction.edits, contactEmail: correction.contactEmail, correction };
   if (!correctionId && snapshot.get("status") === "draft")
-    return { version: (snapshot.get("intakeVersion") ?? 0) as number, edits: (snapshot.get("intakeEdits") ?? {}) as IntakeValues };
+    return { version: (snapshot.get("intakeVersion") ?? 0) as number, edits: (snapshot.get("intakeEdits") ?? {}) as IntakeValues,
+      contactEmail: snapshot.get("contactEmail") as string | null | undefined };
   throw new IntakeError("The application review changed. Reload the latest revision.", 409);
 }
 
@@ -165,6 +175,7 @@ type Correction = {
   runId: string;
   version: number;
   edits: IntakeValues;
+  contactEmail?: string | null;
   files: Selection[];
 };
 
@@ -192,6 +203,7 @@ export async function beginCorrection(ref: DocumentReference, uid: string, runId
     const snapshot = revision.data() as IntakeRevision;
     const correction: Correction = {
       id: randomUUID(), revisionId, runId, version: 0, edits: snapshot.edits,
+      contactEmail: notice.get("recipient") ?? snapshot.contactEmail ?? null,
       files: snapshot.files.map(({ id, generation, pages }) => ({ id, generation, pageCount: pages.length })),
     };
     tx.update(ref, { correction });
@@ -243,13 +255,15 @@ export function readReview(ref: DocumentReference, uid: string, correctionId?: s
       const parseAt = Date.now();
       const parseStarted = performance.now();
       const cacheStats = { hits: 0, misses: 0 };
-      const review = deriveReview(
+      const parsed = deriveReview(
         files,
         draft.edits,
         draft.version,
         { uid, caseId: ref.id },
         cacheStats,
       );
+      const contactEmail = draft.contactEmail === undefined ? original?.contactEmail : draft.contactEmail;
+      const review = { ...parsed, ...(contactEmail ? { contactEmail } : {}) };
       traceIntakePerformance(ref.id, "review-parse", parseAt, parseStarted, { pages, ...cacheStats });
       if (!original) return review;
       return { ...review, correctionBase: {
@@ -268,6 +282,7 @@ export async function saveReview(
   correctionId?: string,
 ) {
   const edits = parseValues(input.edits);
+  const contactEmail = Object.hasOwn(input, "contactEmail") ? parseContactEmail(input.contactEmail) : undefined;
   await getFirebaseServices().db.runTransaction(async (tx) => {
     const draft = await ownDraft(tx, ref, uid, correctionId);
     const version = draft.version;
@@ -277,8 +292,8 @@ export async function saveReview(
         409,
       );
     tx.update(ref, draft.correction
-      ? { "correction.edits": edits, "correction.version": version + 1 }
-      : { intakeEdits: edits, intakeVersion: version + 1 });
+      ? { "correction.edits": edits, "correction.version": version + 1, ...(contactEmail === undefined ? {} : { "correction.contactEmail": contactEmail }) }
+      : { intakeEdits: edits, intakeVersion: version + 1, ...(contactEmail === undefined ? {} : { contactEmail }) });
   });
   return readReview(ref, uid, correctionId);
 }
