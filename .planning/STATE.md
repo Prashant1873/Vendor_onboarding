@@ -5,9 +5,9 @@ current_phase: 05
 current_phase_name: Deployment and evaluation
 status: complete
 stopped_at: v1.0 evaluator release verified and delivered
-last_updated: "2026-11-30T06:03:43.320Z"
-last_activity: 2026-11-29
-last_activity_desc: Phase 05 deployment and evaluation complete
+last_updated: "2026-11-30T16:26:00.000Z"
+last_activity: 2026-11-30
+last_activity_desc: Quick task 261130-tgs complete — Document AI recovery fixed, 8/8 hosted checks pass, split-screen demo + README packaged in zip
 state_head: b9f1fcf8c3f530793cba2a2f77a5ff7ab7c118fe
 progress:
   total_phases: 7
@@ -32,8 +32,8 @@ See: .planning/PROJECT.md (updated 2026-11-26)
 Phase: 05 (Deployment and evaluation) — COMPLETE
 Plan: 3 of 3
 Total Plans in Phase: 3
-Status: The promoted Cloud Run revision passed final smoke and recovery checks.
-Last activity: 2026-11-29 - Completed quick task 261129-swa: Redeploy Talos release and sync handoff and docs
+Status: The promoted Cloud Run revision `ps2-vendor-00015-kv7` passed all 8 hosted evaluation cases and 2 smoke checks.
+Last activity: 2026-11-30 - Completed quick task 261130-tgs: Fix Document AI runtime and package split-screen demo + README zip
 
 Progress: [██████████] 100%
 
@@ -50,7 +50,7 @@ The current decision and eligible follow-up record are published together. Phase
 
 ### Release configuration
 
-- Cloud Run evaluator traffic uses `ps2-vendor-00013-2rk` (Talos branding, visual polish, live draft intake, private Firebase ownership, and decision emails for the authorized demo inbox). [Deployment](phases/05-deployment-and-evaluation/05-DEPLOYMENT.md) · [Approval receipt verification](quick/261129-kgn-collect-vendor-email-and-send-approval-n/261129-kgn-SUMMARY.md)
+- Cloud Run evaluator traffic uses `ps2-vendor-00015-kv7` (Talos branding, visual polish, live draft intake, Document AI transient retry & diagnostics, private Firebase ownership, and decision emails for the authorized demo inbox). [Deployment](phases/05-deployment-and-evaluation/05-DEPLOYMENT.md) · [Approval receipt verification](quick/261129-kgn-collect-vendor-email-and-send-approval-n/261129-kgn-SUMMARY.md)
 - The welcome uses the verified display-font fallback. Earlier controlled follow-up receipts are recorded in [Phase 5 inbox evidence](phases/05-deployment-and-evaluation/05-INBOX-UAT.md).
 
 ### Quick Tasks Completed
@@ -68,6 +68,7 @@ The current decision and eligible follow-up record are published together. Phase
 | 261129-oi7 | Fix visual polish issues from visual review | 2026-11-29 | 6466aa1 | Verified | [261129-oi7-fix-visual-polish-issues-from-visual-rev](./quick/261129-oi7-fix-visual-polish-issues-from-visual-rev/) |
 | 261129-swa | Redeploy Talos release and sync handoff and docs | 2026-11-29 | ec97790 | Verified and deployed | [261129-swa-redeploy-talos-release-and-sync-handoff-](./quick/261129-swa-redeploy-talos-release-and-sync-handoff-/) |
 | 11 | Record live Talos demo video and sync 05-SUBMISSION.md | 2026-11-30 | b9f1fcf | Verified | — |
+| 261130-tgs | Fix Document AI runtime and package split-screen demo + README zip | 2026-11-30 | dba4b77 | Verified and deployed | [261130-tgs](./quick/261130-tgs-fix-document-ai-runtime-and-package-spli/) |
 
 ### Roadmap Evolution
 
