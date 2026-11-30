@@ -50,6 +50,24 @@ const localPerformanceProviders: RecoveryProviders = {
   },
 };
 
+export function logRecoveryProviderError(
+  provider: "document-ai" | "gemini-count" | "gemini",
+  state: "timeout" | "failed",
+  error: unknown,
+) {
+  const message = error instanceof Error ? error.message : "unknown";
+  const rawCode = (error as { cause?: { code?: unknown } } | null)?.cause?.code;
+  const code = typeof rawCode === "string" ? rawCode : undefined;
+  console.error(
+    JSON.stringify({
+      provider,
+      state,
+      message,
+      ...(code ? { code } : {}),
+    }),
+  );
+}
+
 async function measureProvider<T>(
   active: ActiveRecovery,
   attempt: Attempt,
@@ -215,8 +233,10 @@ async function runOcr(
       candidates,
     });
   } catch (error) {
+    const state = error instanceof RecoveryTimeout ? "timeout" : "failed";
+    logRecoveryProviderError("document-ai", state, error);
     await finishAttempt(active, claim, {
-      state: error instanceof RecoveryTimeout ? "timeout" : "failed",
+      state,
     });
   }
 }
@@ -267,8 +287,10 @@ async function runModel(
     });
     if (!countValid) return;
   } catch (error) {
+    const state = error instanceof RecoveryTimeout ? "timeout" : "failed";
+    logRecoveryProviderError("gemini-count", state, error);
     await finishAttempt(active, countAttempt, {
-      state: error instanceof RecoveryTimeout ? "timeout" : "failed",
+      state,
       usage: { unknown: true },
     });
     return;
@@ -324,8 +346,10 @@ async function runModel(
       },
     });
   } catch (error) {
+    const state = error instanceof RecoveryTimeout ? "timeout" : "failed";
+    logRecoveryProviderError("gemini", state, error);
     await finishAttempt(active, generation, {
-      state: error instanceof RecoveryTimeout ? "timeout" : "failed",
+      state,
       usage: { unknown: true },
     });
   }

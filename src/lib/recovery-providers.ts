@@ -1,3 +1,4 @@
+import { setTimeout as delay } from "node:timers/promises";
 import { GoogleAuth } from "google-auth-library";
 import type { EvidenceType, IntakeField } from "./intake-model";
 
@@ -27,6 +28,34 @@ export type RecoveryProviders = {
 
 export class RecoveryTimeout extends Error {}
 
+class ProviderHttpError extends Error {
+  readonly status: number;
+
+  constructor(status: number) {
+    super(`Provider returned HTTP ${status}`);
+    this.status = status;
+  }
+}
+
+function safeCauseCode(error: unknown): string | undefined {
+  const code = (error as { cause?: { code?: unknown } } | null)?.cause?.code;
+  return typeof code === "string" ? code : undefined;
+}
+
+function isTransientOcrError(error: unknown): boolean {
+  if (error instanceof RecoveryTimeout) return false;
+  if (error instanceof ProviderHttpError) {
+    return error.status === 429 || (error.status >= 500 && error.status < 600);
+  }
+  const code = safeCauseCode(error);
+  const message = error instanceof Error ? error.message : "";
+  return (
+    code === "ECONNRESET" ||
+    code === "ETIMEDOUT" ||
+    /\bfetch failed\b|ECONNRESET|ETIMEDOUT/i.test(message)
+  );
+}
+
 const auth = new GoogleAuth({
   scopes: ["https://www.googleapis.com/auth/cloud-platform"],
 });
@@ -37,10 +66,10 @@ async function googleJson<T>(
   timeout: number,
   getToken: () => Promise<string | null | undefined>,
 ): Promise<T> {
-  const token = await getToken();
-  if (!token) throw Error("Google Cloud credentials unavailable");
   const signal = AbortSignal.timeout(timeout);
   try {
+    const token = await getToken();
+    if (!token) throw new Error("Google Cloud credentials unavailable");
     const response = await fetch(url, {
       method: "POST",
       headers: {
@@ -51,11 +80,27 @@ async function googleJson<T>(
       redirect: "error",
       signal,
     });
-    if (!response.ok) throw Error(`Provider returned HTTP ${response.status}`);
+    if (!response.ok) throw new ProviderHttpError(response.status);
     return (await response.json()) as T;
   } catch (error) {
-    if (signal.aborted) throw new RecoveryTimeout();
-    throw error;
+    if (
+      signal.aborted ||
+      error instanceof RecoveryTimeout ||
+      (error instanceof Error && error.name === "TimeoutError") ||
+      (typeof DOMException !== "undefined" &&
+        error instanceof DOMException &&
+        error.name === "TimeoutError")
+    ) {
+      throw new RecoveryTimeout();
+    }
+    if (error instanceof ProviderHttpError) throw error;
+    const message =
+      error instanceof Error ? error.message : "Provider request failed";
+    const code = safeCauseCode(error);
+    throw new Error(
+      code ? `${message} (${code})` : message,
+      code ? { cause: { code } } : undefined,
+    );
   }
 }
 
@@ -100,19 +145,41 @@ export function cloudRecoveryProviders(
           layout?: { textAnchor?: { textSegments?: Segment[] } };
         }[];
       };
-      const { document } = await request<{ document?: Document }>(
-        `https://${location[2]}-documentai.googleapis.com/v1/${processor}:process`,
-        {
-          rawDocument: {
-            content: bytes.toString("base64"),
-            mimeType: contentType,
-          },
-          ...(contentType === "application/pdf"
-            ? { processOptions: { individualPageSelector: { pages: [page] } } }
-            : {}),
+      const ocrTimeoutMs = 12_000;
+      const ocrRetryDelayMs = 350;
+      const deadline = Date.now() + ocrTimeoutMs;
+      const ocrUrl = `https://${location[2]}-documentai.googleapis.com/v1/${processor}:process`;
+      const ocrBody = {
+        rawDocument: {
+          content: bytes.toString("base64"),
+          mimeType: contentType,
         },
-        12_000,
-      );
+        ...(contentType === "application/pdf"
+          ? { processOptions: { individualPageSelector: { pages: [page] } } }
+          : {}),
+      };
+      let response: { document?: Document };
+      try {
+        response = await request<{ document?: Document }>(
+          ocrUrl,
+          ocrBody,
+          Math.max(1, deadline - Date.now()),
+        );
+      } catch (error) {
+        if (
+          !isTransientOcrError(error) ||
+          deadline - Date.now() <= ocrRetryDelayMs
+        ) {
+          throw error;
+        }
+        await delay(ocrRetryDelayMs);
+        response = await request<{ document?: Document }>(
+          ocrUrl,
+          ocrBody,
+          Math.max(1, deadline - Date.now()),
+        );
+      }
+      const { document } = response;
       const matched = document?.pages?.find(
         (entry) => entry.pageNumber === page,
       );
