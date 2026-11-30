@@ -5,10 +5,10 @@ current_phase: 05
 current_phase_name: Deployment and evaluation
 status: complete
 stopped_at: v1.0 evaluator release verified and delivered
-last_updated: "2026-11-29T15:32:25.581Z"
+last_updated: "2026-11-30T06:03:43.320Z"
 last_activity: 2026-11-29
 last_activity_desc: Phase 05 deployment and evaluation complete
-state_head: 3736ae5956a73acb6356f7e065131f375177d7ca
+state_head: b9f1fcf8c3f530793cba2a2f77a5ff7ab7c118fe
 progress:
   total_phases: 7
   completed_phases: 7
@@ -67,6 +67,7 @@ The current decision and eligible follow-up record are published together. Phase
 | 8 | Brand platform as Talos and remove PS-2 heading | 2026-11-29 | 692fe9b | — | — |
 | 261129-oi7 | Fix visual polish issues from visual review | 2026-11-29 | 6466aa1 | Verified | [261129-oi7-fix-visual-polish-issues-from-visual-rev](./quick/261129-oi7-fix-visual-polish-issues-from-visual-rev/) |
 | 261129-swa | Redeploy Talos release and sync handoff and docs | 2026-11-29 | ec97790 | Verified and deployed | [261129-swa-redeploy-talos-release-and-sync-handoff-](./quick/261129-swa-redeploy-talos-release-and-sync-handoff-/) |
+| 11 | Record live Talos demo video and sync 05-SUBMISSION.md | 2026-11-30 | b9f1fcf | Verified | — |
 
 ### Roadmap Evolution
 
